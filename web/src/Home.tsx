@@ -145,7 +145,7 @@ export default function Home() {
     const color = inc ? TONES.bad : r.co2 !== undefined ? co2Color(r.co2) : name === "living" || name === "bedroom" ? TONES.idle : gap(flat, name) ? "#f4b63d" : co2Color(420);
     return {
       color, tint: r.co2 !== undefined ? TINT[co2Tone(r.co2)] : gap(flat, name) ? 0.55 : 0.1, alarm: inc?.hazard, windowOpen: !!r.window, node: nodeLight(flat, name),
-      ...(name === "living" && { people: { empty: 0, "1-2": 1, "3+": 3 }[flat.occupancy] ?? 0, fan: !!flat.fan, ac: !!flat.ac.on }),
+      ...(name === "living" && { people: flat.guests ? 4 : flat.occupancy === "empty" || flat.occupancy === "unknown" ? 0 : 1, fan: !!flat.fan, ac: !!flat.ac.on }),
     };
   }, [flat]);
   const tag = useCallback((id: string): Tag | null => {

@@ -28,6 +28,7 @@ class Flat:
         self.restore = self.cooled = self.saving = False      # saving: switch off at the end, instead of going back
         self.saved = -SAVED_S                 # when it last did
         self.paused = 0.0
+        self.guests: float | None = None      # when a group was last noticed, whoever controls the fan and AC
         self.air: deque = deque(maxlen=SURE_N)
         self.seq = None
         self.since: dict[str, float] = {}
@@ -75,6 +76,10 @@ class Autopilot:
             self.hub.easing.add(uid)
         self._apply(uid, why)
 
+    def guests(self, uid: str, here: bool) -> None:
+        """The Lab brought guests in, or sent them home. Until it does, they stay."""
+        self.flats[uid].guests = float("inf") if here else None
+
     def release(self, uid: str, why: str, save: bool = False) -> None:
         """This reason is over, so undo its part. `save`: nobody needs cooling any more, so end with everything off."""
         f = self.flats[uid]
@@ -96,6 +101,7 @@ class Autopilot:
         self.hub.easing = {u for u, f in self.flats.items() if "heat" in f.why and now - f.why["heat"] < 1200}
         for uid, f in self.flats.items():
             self._listen(uid, f, now)
+            self._count(uid, f, now)
             if f.restore:
                 self._apply(uid)
             if uid in self.off or now < f.paused:
@@ -129,6 +135,12 @@ class Autopilot:
         elif room.seq != f.seq:
             f.seq = room.seq
             f.air.append((now, r["co2"], r.get("db", 0.0)))
+
+    def _count(self, uid: str, f: Flat, now: float) -> None:
+        if self._crowd(uid, f):
+            f.guests = max(now, f.guests or now)
+        elif f.guests is not None and now - f.guests >= EASE_S and self.hub.occupancy(uid) != "3+":
+            f.guests = None
 
     def _present(self, uid: str) -> bool:
         return any(self.hub.fresh(self.hub.rooms[f"{uid}/{n}"]).get("pir", 0) > 0 for n in ("living", "bedroom"))

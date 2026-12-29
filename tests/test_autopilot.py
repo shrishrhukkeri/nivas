@@ -225,3 +225,42 @@ def test_the_copilot_explains_the_heat_right_after_nivas_steps_in():
 
 async def _nothing():
     return None
+
+
+def seen(rt, unit="101"):
+    return rt.view(f"unit:{unit}")["guests"]
+
+
+@pytest.mark.parametrize("unit", ["101", "102", "302"])
+def test_guests_are_drawn_at_once_and_leave_at_once(unit):
+    rt, go, _ = flat()
+    go(5)
+    assert not seen(rt, unit)
+    rt.scene(unit, "guests", True)
+    assert seen(rt, unit), "in the same moment as the message about more people"
+    go(900)
+    assert seen(rt, unit), "and for as long as they stay"
+    rt.scene(unit, "guests", False)
+    assert not seen(rt, unit)
+    go(300)
+    assert not seen(rt, unit)
+
+
+def test_guests_stay_in_the_picture_whoever_controls_the_fan():
+    rt, go, _ = flat()
+    rt.auto.enable("102", False)
+    rt.scene("102", "guests", True)
+    assert seen(rt, "102"), "automatic comfort is off, but they are still there"
+    rt.scene("101", "guests", True)
+    rt.auto.manual("101")
+    go(30)
+    assert seen(rt), "using a switch does not send them home"
+
+
+def test_a_group_is_also_noticed_from_the_sensors_alone():
+    rt, go, _ = flat()
+    go(200)
+    assert not seen(rt)
+    rt.sim.b.set("101/living", people=6)
+    go(300)
+    assert seen(rt)

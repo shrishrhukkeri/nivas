@@ -348,6 +348,8 @@ class Runtime:
         mine = self.auto.settings(unit)
         if not scenes.switch(self.sim, unit, key, on):
             return
+        if key == "guests":
+            self.auto.guests(unit, on)
         if not on:
             self._undo(unit, key)
             if why := {"guests": "crowd", "heat": "heat"}.get(key):
@@ -466,7 +468,7 @@ class Runtime:
         f = living.twin.forecast(15) if "co2" in h.fresh(living) else None
         near = [{"unit": i.unit, "hazard": i.hazard} for i in h.active.values()
                 if i.unit != unit and i.hazard != "noise" and i.level == "critical" and any(a["incident"] == i.id and a["to"] == f"unit:{unit}" for a in h.alerts)]
-        return {"unit": unit, "rooms": rooms, "comfort": comfort, "air": air, "co2": None if co2 is None else round(co2), "devices": h.devices(unit), "ready": any(r.seen is not None for z, r in h.rooms.items() if z.startswith(unit + "/")), "occupancy": h.occupancy(unit),
+        return {"unit": unit, "rooms": rooms, "comfort": comfort, "air": air, "co2": None if co2 is None else round(co2), "devices": h.devices(unit), "ready": any(r.seen is not None for z, r in h.rooms.items() if z.startswith(unit + "/")), "occupancy": h.occupancy(unit), "guests": self.auto.flats[unit].guests is not None,
                 "forecast": round(f) if f else None, "ac": u.ac, "fan": u.fan, "locked": u.locked,
                 "auto": self.auto.view(unit), "private": unit in self.copilot.private, "offset": u.offset, "near": near, "status": h.risk(unit)[1],
                 "incidents": [i.view(wall) for i in h.incidents(unit)],

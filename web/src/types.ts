@@ -23,7 +23,7 @@ export interface Room { t?: number; rh?: number; co2?: number; co?: number; lpg?
 interface Base { rev?: number; now: number; speed: number; who: string; outdoor: { t: number; pm: number }; alerts: Alert[]; system: { mqtt: boolean; local: boolean; groq: boolean } }
 export interface FlatState extends Base {
   unit: string; rooms: Record<RoomName, Room>; comfort: { vote: number; score: number; label: string; feels: number } | null;
-  air: number | null; co2: number | null; ready: boolean; devices: Record<RoomName, NodeHealth>; occupancy: string; forecast: number | null; ac: { on: number; set: number }; fan: number; locked: boolean; private: boolean; offset: number; auto: Auto;
+  air: number | null; co2: number | null; ready: boolean; devices: Record<RoomName, NodeHealth>; occupancy: string; guests: boolean; forecast: number | null; ac: { on: number; set: number }; fan: number; locked: boolean; private: boolean; offset: number; auto: Auto;
   near: { unit: string; hazard: string }[]; status: string; incidents: Incident[]; history: Incident[]; cards: Card[];
 }
 export interface Auto { on: boolean; saved: boolean; paused: boolean; why: ("heat" | "crowd")[]; blocked: "" | "locked" | "offline"; fan: number; ac: number; set: number }
