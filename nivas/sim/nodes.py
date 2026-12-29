@@ -96,9 +96,12 @@ class VirtualNode:
         if not self.online:
             return
         self.seq += 1
-        self._pub("telemetry", reading | {
+        self.publish(self.topic("telemetry"), self.packet(reading))
+
+    def packet(self, reading: dict) -> bytes:
+        return json.dumps(reading | {
             "seq": self.seq, "hw": 0,
-            "lv": {k: c.level for k, c in (("co", self.co), ("lpg", self.lpg)) if k in reading}})
+            "lv": {k: c.level for k, c in (("co", self.co), ("lpg", self.lpg)) if k in reading}}).encode()
 
     def _pub(self, kind: str, payload: dict) -> None:
         self.publish(self.topic(kind), json.dumps(payload).encode())

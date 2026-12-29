@@ -348,6 +348,18 @@ class Hub:
         mine = [i for (u, _), i in self.active.items() if unit in (None, u)]
         return sorted(mine, key=lambda i: (i.hazard == "noise", i.level != "critical", i.started))
 
+    # ---- the Lab wants to see it now -------------------------------------------
+    def lost(self, zone: str) -> None:
+        """The Lab cut this simulated node's power. A real one is missed after a few silent seconds."""
+        room, wall = self.rooms[zone], self.clock.wall()
+        if not room.hw and room.seen is not None:
+            room.seen, room.down_since = min(room.seen, wall - OFFLINE_S - 1), wall - NODE_DOWN_S
+
+    def look(self, unit: str) -> None:
+        """Check this flat now, instead of at the next round."""
+        self._nodes(self.clock.wall())
+        self._watch(unit, self.clock.sim())
+
     # ---- the Lab takes a test back ---------------------------------------------
     # A real alarm ends only after 30 s of clean air, and a real sensor is trusted again only after
     # 20 s of good readings. These calls skip that wait, so they refuse any room with a real node.
@@ -450,11 +462,11 @@ class Hub:
                 self.alert("manager", "unit_flat" if whole else "unit_node", level, params)
                 self.on_trigger(uid, r.zone.room, key, None)
 
-    def _signals(self) -> None:
+    def _signals(self, rooms=None) -> None:
         """Does each signal still look healthy? One batch per sensor type keeps this light on the Pi."""
         for k in LEARNED:
             rows, who = [], []
-            for r in self.rooms.values():
+            for r in rooms or self.rooms.values():
                 h = r.health
                 gas = {"co": "co", "lpg": "lpg"}.get(k)
                 if k not in h.expected or not self.online(r) or h.warming or (gas and r.levels.get(gas, "ok") != "ok"):

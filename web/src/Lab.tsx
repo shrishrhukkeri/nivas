@@ -1,4 +1,4 @@
-import { Activity, AirVent, Bath, BedDouble, Building2, Cable, ChefHat, CloudOff, CookingPot, Flame, Maximize, Power, RefreshCw, Sofa, Sun, TriangleAlert, Unplug, Users, Volume2, WifiOff, Wind } from "lucide-react";
+import { Activity, AirVent, Bath, BedDouble, Building2, Cable, ChefHat, CloudOff, CookingPot, Flame, Leaf, Maximize, Power, RefreshCw, Sofa, Sun, TriangleAlert, Unplug, Users, Volume2, WifiOff, Wind } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useText } from "./i18n";
 import { Notices, useStage, type NoticeItem } from "./Shell";
@@ -82,6 +82,7 @@ export default function Lab() {
     const say = (id: string, icon: NoticeItem["icon"], title: string, text: string, short: string, brief?: string) => notices.push({ id: `${id}${u}`, tone: "info", icon, title, text: at + text, short: pre + short, brief, open });
     if (hot) say("hot", held ? <Sun size={19} /> : <AirVent size={19} />, held ? "It is hot" : `AC turned on at ${a.set}°`, held || "It is hot. Fan on too", held ? "Hot" : `AC on ${a.set}°`, held ? "Waiting" : "+ fan");
     if (crowd) say("crowd", <Users size={19} />, held ? "More people" : a.ac ? `AC set to ${a.set}°` : "Fan turned on", held || (a.ac ? "More people. Fan on too" : "More people"), held || hot ? "More people" : a.ac ? `AC ${a.set}°` : "Fan on", held ? "Waiting" : hot ? "AC lower" : a.ac ? "+ fan" : undefined);
+    if (a.saved) say("saved", <Leaf size={19} />, "Saving power", "AC and fan are off", "Saving power", "AC, fan off");
     if ((scenes.includes("heat") && !hot) || (scenes.includes("guests") && !crowd)) {
       if (!a.on) say("kept", <Power size={19} />, "Automatic comfort is off", "Turn it on in Home, under Controls", "Automatic comfort is off");
       else if (a.paused) say("kept", <Power size={19} />, "Your settings are kept", "Someone used a switch", "Your settings are kept");

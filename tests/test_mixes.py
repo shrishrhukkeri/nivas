@@ -76,7 +76,10 @@ def back_to_normal(w, unit):
     assert w.hub.risk(unit)[1] in ("good", "stuffy")
     rooms = [w.sim.index(unit, r) for r in ("living", "bedroom", "kitchen", "bathroom")]
     for k, v in w.sim.b.u.items():
-        assert np.allclose(v[rooms], w.sim.base[k][rooms]), k
+        if k in ("fan", "ac"):                 # may be off now to save power, but never left running by a scene
+            assert (v[rooms] <= w.sim.base[k][rooms]).all(), k
+        else:
+            assert np.allclose(v[rooms], w.sim.base[k][rooms]), k
     assert not any(w.sim.nodes[f"{unit}/{r}"].locked or w.sim.nodes[f"{unit}/{r}"].broken for r in d)
 
 

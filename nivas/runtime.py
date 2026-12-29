@@ -28,6 +28,8 @@ FIXES = {"offline": ("living", None), "unplug": ("kitchen", "gas"), "garbage": (
 ENDS = {"lpg": ("lpg_",), "co": ("co_",), "crash": ("noise_",), "guests": ("stuffy", "unusual"), "cooking": ("stuffy", "unusual"), "heat": ("humid_heat", "unusual"),
         "offline": ("node_down", "flat_down"), "unplug": ("fault_",), "garbage": ("fault_",), "loose": ("fault_",)}      # which advice each scene takes with it
 
+BURST = 60          # readings a broken sensor in the Lab sends at once
+
 
 class Runtime:
     def __init__(self) -> None:
@@ -350,7 +352,7 @@ class Runtime:
         if not on:
             self._undo(unit, key)
             if why := {"guests": "crowd", "heat": "heat"}.get(key):
-                self.auto.release(unit, why)
+                self.auto.release(unit, why, save=True)
         else:
             flat = self.auto.flats[unit]
             flat.paused = 0.0
@@ -361,6 +363,30 @@ class Runtime:
         if on:                                               # a fresh test deserves fresh advice, not the usual 30 minute pause
             for k in [k for k in h._cool if k[0] == unit]:
                 del h._cool[k]
+            self._report(unit, key)
+
+    def _report(self, unit: str, key: str) -> None:
+        """Switched on in the Lab means now: the simulated nodes report in this same moment, and the hub looks at once.
+        A broken sensor sends its next minute of readings in one go. The usual checks still have to find the fault."""
+        h, (broken, device) = self.hub, FIXES.get(key, (None, None))
+        for name in ROOMS:
+            zid = f"{unit}/{name}"
+            node, room = self.sim.nodes[zid], h.rooms[zid]
+            if zid in self.sim.skip:
+                continue
+            for _ in range(BURST if name == broken and device else 1):
+                if node.online:
+                    node.seq += 1
+                    h.ingest(node.topic("telemetry"), node.packet(node.read()))
+                if name != broken or device in room.health.faults:
+                    break
+                if key == "loose":
+                    h._signals([room])
+            if not node.online:
+                h.lost(zid)
+            room.after = node.seq, self.clock.wall() + 5      # older readings may still be on their way
+            node.seq += 1
+        h.look(unit)
 
     def _undo(self, unit: str, key: str) -> None:
         """Switched off in the Lab means over now: the air, the alarm and any fault clear in the same moment."""

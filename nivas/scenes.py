@@ -127,7 +127,7 @@ def _heat(s, unit: str, on: bool) -> None:
     rooms = [s.index(unit, r) for r in ("living", "bedroom", "kitchen")]
     free = not s.nodes[f"{unit}/living"].locked           # a gas alarm holds every switch, this one too
     if on:
-        s.cool[unit] = {"air": [(i, b.t[i], b.tm[i], b.w[i]) for i in rooms], "on": {f: b.u[f][living] for f in ("ac", "fan")} if free else {}}
+        s.cool[unit] = {"air": [(i, b.t[i], b.tm[i], b.w[i]) for i in rooms]}
         for i in rooms:
             b.t[i] = b.tm[i] = HOT_C
             b.w[i] = HOT_RH * sat_vapour(HOT_C)
@@ -138,12 +138,3 @@ def _heat(s, unit: str, on: bool) -> None:
         was = s.cool.pop(unit)
         for i, t, tm, w in was["air"]:
             b.t[i], b.tm[i], b.w[i] = t, tm, w
-
-        def back_on(x):
-            if x.nodes[f"{unit}/living"].locked:
-                x.schedule(3, back_on)                    # wait until the gas alarm lets go
-            elif "heat" not in x.scenes[unit]:
-                for f, v in was["on"].items():
-                    x.b.u[f][living] = max(x.b.u[f][living], v)
-                x.on_switch(unit)
-        back_on(s)

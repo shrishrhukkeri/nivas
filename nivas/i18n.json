@@ -41,6 +41,7 @@
     "auto_heat_fan": ["It got hot: fan on", "गर्मी बढ़ी: पंखा चालू", "ಸೆಕೆ ಹೆಚ್ಚಿದೆ: ಫ್ಯಾನ್ ಆನ್"],
     "auto_crowd_ac": ["More people: AC down to {set}°, fan on", "ज़्यादा लोग: AC {set}° पर और पंखा चालू", "ಹೆಚ್ಚು ಜನ: AC {set}° ಮತ್ತು ಫ್ಯಾನ್ ಆನ್"],
     "auto_crowd_fan": ["More people: fan on", "ज़्यादा लोग: पंखा चालू", "ಹೆಚ್ಚು ಜನ: ಫ್ಯಾನ್ ಆನ್"],
+    "auto_save": ["Saving power: AC and fan off", "बिजली की बचत: AC और पंखा बंद", "ವಿದ್ಯುತ್ ಉಳಿತಾಯ: AC ಮತ್ತು ಫ್ಯಾನ್ ಆಫ್"],
     "auto_back": ["Back to your fan and AC settings", "पंखा और AC आपकी सेटिंग पर वापस", "ಫ್ಯಾನ್ ಮತ್ತು AC ನಿಮ್ಮ ಸೆಟ್ಟಿಂಗ್‌ಗೆ ಮರಳಿದೆ"]
   },
   "explain": {

@@ -26,7 +26,7 @@ export interface FlatState extends Base {
   air: number | null; co2: number | null; ready: boolean; devices: Record<RoomName, NodeHealth>; occupancy: string; forecast: number | null; ac: { on: number; set: number }; fan: number; locked: boolean; private: boolean; offset: number; auto: Auto;
   near: { unit: string; hazard: string }[]; status: string; incidents: Incident[]; history: Incident[]; cards: Card[];
 }
-export interface Auto { on: boolean; paused: boolean; why: ("heat" | "crowd")[]; blocked: "" | "locked" | "offline"; fan: number; ac: number; set: number }
+export interface Auto { on: boolean; saved: boolean; paused: boolean; why: ("heat" | "crowd")[]; blocked: "" | "locked" | "offline"; fan: number; ac: number; set: number }
 export interface UnitRow { id: string; risk: number; status: string; online: number; nodes: number; locked: boolean; faults: Fault[] }
 export interface BuildingState extends Base { units: UnitRow[]; incidents: Incident[]; history: Incident[] }
 export interface LabState {

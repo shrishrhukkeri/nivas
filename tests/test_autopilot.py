@@ -32,9 +32,8 @@ def now(rt, unit="101"):
     return rt.auto.settings(unit)
 
 
-def test_a_hot_afternoon_turns_the_ac_on_and_switching_it_off_gives_the_old_settings_back():
+def test_a_hot_afternoon_turns_the_ac_on_and_switching_it_off_saves_power():
     rt, go, told = flat()
-    before = now(rt)
     rt.scene("101", "heat", True)
     assert now(rt) == {"fan": 1, "ac": 1, "set": 24} and told == ["auto_heat_ac"], "at once, and never warmer than they had it"
     go(25)
@@ -42,8 +41,9 @@ def test_a_hot_afternoon_turns_the_ac_on_and_switching_it_off_gives_the_old_sett
     i = rt.sim.index("101", "living")
     assert rt.sim.b.u["ac"][i] == 1, "the order must reach the node"
     rt.scene("101", "heat", False)
-    go(10)
-    assert now(rt) == before and rt.sim.b.u["fan"][i] == before["fan"]
+    assert now(rt) == {"fan": 0, "ac": 0, "set": 24} and told[-1] == "auto_save" and rt.auto.view("101")["saved"], "in the same moment"
+    go(40)
+    assert rt.sim.b.u["fan"][i] == rt.sim.b.u["ac"][i] == 0 and told.count("auto_save") == 1 and not rt.auto.view("101")["saved"]
 
 
 def test_more_guests_turn_the_fan_on_and_the_ac_down():
@@ -55,7 +55,7 @@ def test_more_guests_turn_the_fan_on_and_the_ac_down():
     assert now(rt) == {"fan": 1, "ac": 1, "set": before["set"] - 2} and told.count("auto_crowd_ac") == 1, "and for as long as they stay"
     rt.scene("101", "guests", False)
     go(5)
-    assert now(rt) == before
+    assert not now(rt)["ac"] and not now(rt)["fan"] and rt.auto.view("101")["saved"]
 
 
 def test_a_real_room_is_judged_by_its_sensors_alone():
@@ -96,7 +96,37 @@ def test_an_ac_that_was_off_is_started_and_goes_off_again():
         assert now(rt, "202") == {"fan": 1, "ac": 1, "set": setpoint}, key
         rt.scene("202", key, False)
         go(3)
-        assert now(rt, "202") == before
+        assert not now(rt, "202")["ac"] and not now(rt, "202")["fan"] and rt.auto.view("202")["why"] == []
+
+
+def test_all_off_during_a_gas_alarm_saves_power_once_the_switches_unlock():
+    rt, go, told = flat()
+    rt.scene("101", "heat", True), rt.scene("101", "lpg", True)
+    go(40)
+    assert rt.hub.units["101"].locked
+    rt.scene("101", "heat", False)
+    assert now(rt)["ac"] == 1 and "auto_save" not in told, "locked: not even NIVAS touches a switch"
+    rt.clear_scenes("101")
+    go(3)
+    assert not now(rt)["ac"] and not now(rt)["fan"] and told.count("auto_save") == 1
+
+
+def test_an_empty_room_saves_power_and_a_choice_the_resident_made_stays():
+    rt, go, told = flat()
+    i = rt.sim.index("101", "living")
+    for _ in range(25):
+        rt.sim.b.t[i] = rt.sim.b.tm[i] = 32.5
+        go(1)
+    assert now(rt)["ac"] == 1 and rt.auto.view("101")["why"] == ["heat"]
+    rt.sim.b.set("101/living", people=0)
+    go(910)
+    assert not now(rt)["ac"] and told[-1] == "auto_save" and "auto_back" not in told
+    rt, go, told = flat()
+    rt.scene("101", "heat", True)
+    assert rt.control("101", {"ac": True, "set": 23, "fan": False})
+    rt.scene("101", "heat", False)
+    go(5)
+    assert now(rt) == {"fan": 0, "ac": 1, "set": 23} and "auto_save" not in told
 
 
 def test_the_resident_always_wins():

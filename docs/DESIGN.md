@@ -123,7 +123,7 @@ The live twin sees only sensor readings, never the simulator's hidden settings, 
 |---|---|
 | The room is hot and someone is in it | Turns on the AC and the fan |
 | CO2 climbs fast, as when guests arrive | Turns on the fan and lowers the AC by 2 °C, never below 22 °C. If the AC is off and the room is warm, starts it at 24 °C |
-| It is over | Puts the resident's own settings back |
+| It is over | Puts the resident's own settings back, or switches both off to save power if the room is empty |
 
 A manual change pauses it for 30 minutes, and one switch turns it off. It never acts during a gas alarm.
 

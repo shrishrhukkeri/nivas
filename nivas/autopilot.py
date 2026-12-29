@@ -1,7 +1,7 @@
 """Automatic comfort. When it gets hot or many people arrive, NIVAS sets the fan and AC by itself.
 
-It decides from sensors only, says what it did and why, and puts the resident's own settings back
-afterwards. A resident's switch always wins: it then stays out of the way for half an hour.
+It decides from sensors only and says what it did and why. When it is over it puts the resident's own
+settings back, or switches the fan and AC off to save power if the room is empty or the Lab ended it. A resident's switch always wins: it then stays out of the way for half an hour.
 During a gas or CO alarm it touches nothing.
 """
 from collections import deque
@@ -17,6 +17,7 @@ LOUD_ROOM = 54.0                       # dB. Voices back up a CO2 rise, so it ca
 SOON_N, SURE_N = 45, 90                # readings needed with and without voices
 EASE_S, EMPTY_S, PAUSE_S = 600.0, 900.0, 1800.0
 COOL_SET, COOLEST, WARM = 26, 22, 26   # start at the efficient end of comfortable
+SAVED_S = 30.0                         # how long the screens say that power is being saved
 
 
 class Flat:
@@ -24,7 +25,8 @@ class Flat:
         self.why: dict[str, float] = {}       # "heat" or "crowd" -> since when
         self.kept: set[str] = set()           # reasons the Lab holds on for as long as its switch is on
         self.base: dict | None = None         # the resident's own settings, to go back to
-        self.restore = self.cooled = False
+        self.restore = self.cooled = self.saving = False      # saving: switch off at the end, instead of going back
+        self.saved = -SAVED_S                 # when it last did
         self.paused = 0.0
         self.air: deque = deque(maxlen=SURE_N)
         self.seq = None
@@ -50,7 +52,7 @@ class Autopilot:
         """Someone used a switch. Their choice stands."""
         f = self.flats[uid]
         f.why.clear(), f.kept.clear(), f.since.clear(), f.air.clear()
-        f.base, f.restore, f.cooled, f.paused = None, False, False, self.hub.clock.sim() + PAUSE_S
+        f.base, f.restore, f.cooled, f.saving, f.saved, f.paused = None, False, False, False, -SAVED_S, self.hub.clock.sim() + PAUSE_S
 
     def enable(self, uid: str, on: bool) -> None:
         if on:
@@ -66,20 +68,26 @@ class Autopilot:
         f = self.flats[uid]
         if uid in self.off:
             return
-        f.paused = 0.0
+        f.paused, f.restore, f.saving, f.saved = 0.0, False, False, -SAVED_S
         f.kept.add(why)
         f.why[why] = self.hub.clock.sim()
+        if why == "heat":
+            self.hub.easing.add(uid)
         self._apply(uid, why)
 
-    def release(self, uid: str, why: str) -> None:
-        """This reason is over, so undo its part."""
+    def release(self, uid: str, why: str, save: bool = False) -> None:
+        """This reason is over, so undo its part. `save`: nobody needs cooling any more, so end with everything off."""
         f = self.flats[uid]
         f.kept.discard(why)
         f.why.pop(why, None), f.since.clear(), f.air.clear()
+        if save and not f.kept:
+            f.why.clear()                     # what it noticed by itself came from the same test; if it is still hot it will notice again
         if f.why:
             self._apply(uid)
         elif f.base:
-            f.restore = True
+            f.restore, f.saving = True, save
+            if save:
+                f.base = f.base | {"fan": 0, "ac": 0}
             self._apply(uid)
 
     # ---- once a second -----------------------------------------------------
@@ -99,8 +107,10 @@ class Autopilot:
                         f.why[why] = now
                         self._apply(uid, why)
                 elif self._held(f, f"no {why}", ends and why not in f.kept, now, EMPTY_S if why == "heat" else EASE_S):
-                    self.release(uid, why)
-                    self._say(uid, "auto_back", {})
+                    empty = self._empty(uid)
+                    self.release(uid, why, save=empty)
+                    if not empty:
+                        self._say(uid, "auto_back", {})
             if f.why:
                 self._apply(uid)              # carry on once a gas alarm lets go of the switches
 
@@ -174,7 +184,10 @@ class Autopilot:
         if want != now:
             self.switch(uid, want)
         if f.restore and not f.why:
-            f.base, f.restore, f.cooled = None, False, False
+            if f.saving and want != now:
+                f.saved = self.hub.clock.wall()
+                self._say(uid, "auto_save", {})
+            f.base, f.restore, f.cooled, f.saving = None, False, False, False
         if why:
             self._say(uid, f"auto_{why}_{'ac' if want.get('ac') else 'fan'}", {"set": want.get("set", 0)})
 
@@ -183,5 +196,6 @@ class Autopilot:
 
     # ---- what the screens show -------------------------------------------------
     def view(self, uid: str) -> dict:
-        f = self.flats[uid]
-        return {"on": uid not in self.off, "paused": self.hub.clock.sim() < f.paused, "why": list(f.why), "blocked": self.blocked(uid) if f.why else ""} | self.settings(uid)
+        f, u = self.flats[uid], self.hub.units[uid]
+        saved = self.hub.clock.wall() - f.saved < SAVED_S and not u.fan and not u.ac["on"] and not self.hub.incidents(uid)
+        return {"on": uid not in self.off, "saved": saved, "paused": self.hub.clock.sim() < f.paused, "why": list(f.why), "blocked": self.blocked(uid) if f.why else ""} | self.settings(uid)

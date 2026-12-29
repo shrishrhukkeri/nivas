@@ -96,6 +96,28 @@ def test_switching_off_in_the_lab_ends_everything_at_once_and_it_stays_ended(mix
     asyncio.run(rt.http.aclose())
 
 
+@pytest.mark.parametrize("key,room,device,problem", [("offline", "living", None, "offline"), ("unplug", "kitchen", "gas", "missing"), ("garbage", "living", "air", "erratic"), ("loose", "living", "air", "suspect")])
+def test_a_fault_switched_on_in_the_lab_is_noticed_in_the_same_moment_and_only_once(key, room, device, problem):
+    from nivas import health
+    rt, run = lab()
+    rt.hub.signals = health.train(200)
+    seen = []
+    rt.hub.on_trigger = lambda u, r, k, i: seen.append((u, r, k))
+    for u in ("201", "302"):
+        seen.clear()
+        t = time.perf_counter()
+        rt.scene(u, key, True)
+        assert time.perf_counter() - t < 1
+        want = [(u, room, "node_down" if device is None else f"fault_{problem}:{device}")]
+        d = rt.hub.devices(u)[room]
+        assert seen == want and (d["node"] if device is None else d["sensors"][device]) == problem
+        run(40)
+        assert seen == want, "old readings still on their way must not flip it back"
+        rt.scene(u, key, False)
+        calm(rt, u)
+    asyncio.run(rt.http.aclose())
+
+
 def test_ending_one_scene_leaves_the_others_alone_and_it_can_start_again():
     rt, run = lab()
     for k in ("lpg", "co", "unplug", "offline"):
