@@ -8,7 +8,9 @@ NIVAS senses the air in every room, sounds an alarm on the spot when gas or CO i
 
 Built by Team Streetwise for the Samsung Innovation Campus Hackathon 2026, Problem Statement 2: *GenAI-Powered Multimodal Indoor Ambient Climate & Building Safety Copilot*.
 
-**[See the slides](presentation/NIVAS_Streetwise.pptx)**
+**[Try the live demo](https://nivas.run.place)** · **[See the slides](presentation/NIVAS_Streetwise.pptx)**
+
+The demo runs on simulated rooms and sleeps when nobody is using it, so the first visit can take a minute or two. If your network blocks that address, use [nivas-1hj8.onrender.com](https://nivas-1hj8.onrender.com).
 
 ![The Lab: guests on a hot afternoon, and NIVAS has turned on the AC and fan](docs/images/lab.png)
 

@@ -63,3 +63,11 @@ journalctl -u nivas -n 50
 - Every node has its own password and can only write to its own room.
 - In a real building, residents sign in with a code over HTTPS. Sign-in cookies are signed.
 - The service cannot write anywhere except its data folder.
+
+## The online demo
+
+The simulated building also runs on Render's free plan, in Singapore, using [`render.yaml`](../render.yaml).
+
+- **Update it:** open the service in Render and choose **Manual Deploy > Deploy latest commit**.
+- **Turn on Groq:** add `GROQ_API_KEY` under **Environment** in Render. Never put it in this repo.
+- **Sleep:** it stops after 15 minutes without visitors, and the next visit wakes it up.
