@@ -1,0 +1,19 @@
+[Unit]
+Description=NIVAS hub
+After=network-online.target mosquitto.service ollama.service
+Wants=network-online.target
+
+[Service]
+User=nivas
+WorkingDirectory=/opt/nivas
+ExecStart=/opt/nivas/.venv/bin/python -m nivas
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/nivas/data
+
+[Install]
+WantedBy=multi-user.target

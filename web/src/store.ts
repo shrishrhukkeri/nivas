@@ -1,0 +1,170 @@
+import { create } from "zustand";
+import type { Alert, BuildingState, Card, Config, FlatState, Lang } from "./types";
+
+export type Theme = "light" | "dark";
+export type Page = "home" | "building" | "lab";
+
+interface Store {
+  config: Config | null; flat: FlatState | null; building: BuildingState | null; live: boolean; page: Page; lang: Lang; toasts: Alert[]; failed: boolean; alarmOpen: boolean; alarmHidden: number[]; theme: Theme; oops: number;
+  set: (p: Partial<Store>) => void;
+}
+const saved = localStorage.getItem("nivas.lang") as Lang | null;
+export const useStore = create<Store>((set) => ({
+  config: null, flat: null, building: null, live: false, page: "home", lang: saved ?? "en", toasts: [], failed: false, alarmOpen: false, alarmHidden: [], theme: localStorage.getItem("nivas.theme") === "dark" ? "dark" : "light", oops: 0,
+  set: (p) => set(p),
+}));
+const { getState, setState } = useStore;
+
+export async function api<T = { ok: boolean }>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {
+  const r = await fetch(`/api/${path}`, { method, headers: body === undefined ? {} : { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(path === "ask" ? 60000 : 8000) });
+  if (!r.ok) throw new Error((await r.json().catch(() => null))?.detail ?? `Error ${r.status}`);
+  return r.json();
+}
+
+/** What the hub last said, and presses it has not confirmed yet. The screen shows the first with the second on top. */
+interface Press { change: (f: FlatState) => FlatState; rev: number | null }
+let told: FlatState | null = null;
+let presses: Press[] = [];
+let line: Promise<unknown> = Promise.resolve();
+const show = () => setState({ flat: told && presses.reduce((f, p) => p.change(f), told) });
+const drop = (p: Press) => { presses = presses.filter((x) => x !== p); show(); };
+const forget = () => { told = null; presses = []; };
+
+let oopsTimer = 0;
+export const oops = () => { setState({ oops: Date.now() }); clearTimeout(oopsTimer); oopsTimer = window.setTimeout(() => setState({ oops: 0 }), 4000); };
+
+/** A button press: shown at once, then sent. If the hub refuses or can't be reached, it is undone and the person is told. */
+export function press(path: string, body: unknown, change: Press["change"]): Promise<void> {
+  const p: Press = { change, rev: null };
+  presses.push(p);
+  show();
+  const sent = line.then(async () => {      // one at a time, so quick taps arrive in order
+    try {
+      p.rev = (await api<{ rev?: number }>(path, body)).rev ?? 0;
+      if (told && (told.rev ?? 0) >= p.rev && p.rev > 0) drop(p);
+    } catch {
+      drop(p);
+      oops();
+    }
+  });
+  line = sent;
+  return sent;
+}
+
+let socket: WebSocket | null = null;
+let retry = 0;
+let timer = 0;
+
+function connect() {
+  clearTimeout(timer);
+  const old = socket;
+  socket = null;
+  old?.close();
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  socket = ws;
+  ws.onopen = () => { retry = 0; presses = presses.filter((p) => p.rev === null); setState({ live: true }); };
+  ws.onclose = () => {
+    if (socket !== ws) return;
+    setState({ live: false });
+    timer = window.setTimeout(connect, Math.min(8000, 500 * 2 ** retry++));
+  };
+  ws.onmessage = (e) => {
+    if (socket !== ws) return;
+    const m = JSON.parse(e.data);
+    if (m.type === "state") {
+      if (m.state.who === "manager") setState({ building: m.state });
+      else {
+        told = m.state as FlatState;
+        presses = presses.filter((p) => p.rev === null || p.rev > (told!.rev ?? Infinity));
+        show();
+      }
+    } else if (m.type === "alert") {
+      const a = m.alert as Alert;
+      notify(a);
+      const over = /^(cleared|sensor_fixed|node_up)$/.test(a.key);      // good news replaces the warning it answers
+      setState({ toasts: [...getState().toasts.filter((t) => !(over && t.params.unit === a.params.unit)).slice(-2), a] });
+      window.setTimeout(() => setState({ toasts: getState().toasts.filter((t) => t.id !== a.id) }), a.level === "critical" ? 9000 : 6000);
+    } else if (m.type === "card") {
+      if (told) told = { ...told, cards: [m.card as Card, ...told.cards.filter((c) => c.id !== m.card.id)].sort((x, y) => y.id - x.id).slice(0, 12) };
+      show();
+    }
+  };
+}
+
+let audio: AudioContext | null = null;
+export const unlockAudio = () => { audio ??= new AudioContext(); void audio.resume(); };
+
+/** Critical: four short high beeps. Everything else: one soft tone. */
+function notify(a: Alert) {
+  if (a.level === "critical" || a.level === "warning") navigator.vibrate?.(a.level === "critical" ? [300, 120, 300, 120, 300] : 150);
+  if (!audio || audio.state !== "running") return;
+  const beeps = a.level === "critical" ? 4 : 1;
+  for (let i = 0; i < beeps; i++) {
+    const at = audio.currentTime + i * 0.22, osc = audio.createOscillator(), gain = audio.createGain();
+    osc.frequency.value = a.level === "critical" ? 1960 : 660;
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(a.level === "critical" ? 0.25 : 0.08, at + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + (a.level === "critical" ? 0.14 : 0.5));
+    osc.connect(gain).connect(audio.destination);
+    osc.start(at);
+    osc.stop(at + 0.6);
+  }
+}
+
+export async function boot() {
+  try {
+    const config = await api<Config>("config");
+    setState({ config, failed: false, page: config.who === "manager" ? "building" : "home" });
+    if (config.who) connect();
+  } catch {
+    setState({ failed: true });
+  }
+}
+
+export async function signIn(body: { who?: string; code?: string }, stay = false) {
+  const { who } = await api<{ who: string }>("session", body);
+  if (who !== "manager") localStorage.setItem("nivas.who", who);
+  forget();
+  setState({ config: { ...getState().config!, who }, flat: null, building: null, ...(!stay && { page: who === "manager" ? "building" : "home" }) });
+  connect();
+}
+
+/** In demo mode the tabs switch identity, so one laptop can show every view. */
+export async function go(page: Page) {
+  const before = getState().page;
+  setState({ page });                       // the tab opens at once and fills in when the hub answers
+  if (!getState().config?.demo) return;
+  // One switch at a time, and each looks at the tab that is open by then, so quick taps always end up right.
+  switching = switching.then(async () => {
+    const { page: open, config } = getState(), manager = config?.who === "manager";
+    const who = open === "building" && !manager ? "manager" : open === "home" && manager ? localStorage.getItem("nivas.who") ?? "unit:101" : null;
+    if (!who) return;
+    try { await signIn({ who }, true); } catch { setState({ page: before }); oops(); }
+  });
+  await switching;
+}
+let switching: Promise<unknown> = Promise.resolve();
+
+export function setTheme(theme: Theme) {
+  localStorage.setItem("nivas.theme", theme);
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0d0f13" : "#f3f5f8");
+  setState({ theme });
+}
+
+export function setLang(lang: Lang) {
+  localStorage.setItem("nivas.lang", lang);
+  document.documentElement.lang = lang;
+  setState({ lang });
+}
+
+export async function enablePush(): Promise<boolean> {
+  const { config, lang } = getState();
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || (await Notification.requestPermission()) !== "granted") return false;
+  const reg = await navigator.serviceWorker.ready;
+  const raw = atob(config!.push_key.replace(/-/g, "+").replace(/_/g, "/"));
+  const key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
+  await api("push", { sub: sub.toJSON(), lang });
+  return true;
+}

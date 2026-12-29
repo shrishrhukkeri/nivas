@@ -1,0 +1,15 @@
+# Each node can write only its own room and read only its own commands.
+user hub
+topic readwrite nivas/#
+
+user node-101-living
+topic write nivas/101/living/+
+topic read nivas/101/living/cmd
+
+user node-101-kitchen
+topic write nivas/101/kitchen/+
+topic read nivas/101/kitchen/cmd
+
+user node-101-bathroom
+topic write nivas/101/bathroom/+
+topic read nivas/101/bathroom/cmd

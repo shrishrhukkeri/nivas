@@ -1,0 +1,4 @@
+# HTTPS keeps sign-in secure and enables push notifications. Replace with your own domain.
+nivas.example.com {
+	reverse_proxy 127.0.0.1:8000
+}
