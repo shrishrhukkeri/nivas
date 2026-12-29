@@ -187,14 +187,6 @@ async def action(card: int = Body(), action: str = Body(), unit: str = Depends(f
     return {"ok": True, "rev": rt.pressed()}
 
 
-@app.post("/api/feel")
-async def feel(vote: int = Body(embed=True, ge=-1, le=1), unit: str = Depends(flat)):
-    """Too warm (+1) or too cool (-1) shifts this flat's comfort target a little."""
-    u = rt.hub.units[unit]
-    u.offset = 0.0 if vote == 0 else round(max(-1.0, min(1.0, u.offset + 0.25 * vote)), 2)
-    return {"offset": u.offset, "rev": rt.pressed()}
-
-
 @app.post("/api/auto")
 async def automatic(on: bool = Body(embed=True), unit: str = Depends(flat)):
     rt.auto.enable(unit, on)

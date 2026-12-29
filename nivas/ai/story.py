@@ -80,12 +80,12 @@ def actions(hub: Hub, unit: str, room: str, kind: str, device: str = "") -> list
                 out.append({"id": "fan_on", "comfort_after": v["label"]})
         if not ac:
             for sp in (28, 27, 26, 25, 24):              # highest setting that is still comfortable
-                if comfort.assess(sp, 55, ac=True, fan=bool(u.fan), outdoor_mean=hub.outdoor["mean"], offset=u.offset)["vote"] <= 0.5:
+                if comfort.assess(sp, 55, ac=True, fan=bool(u.fan), outdoor_mean=hub.outdoor["mean"])["vote"] <= 0.5:
                     out.append({"id": "ac_on", "set": sp})
                     break
     if ac and now["vote"] < 0.3 and u.ac["set"] < 27:
         for sp in (28, 27, 26, 25):
-            if sp > u.ac["set"] and comfort.assess(sp, 55, ac=True, fan=True, outdoor_mean=hub.outdoor["mean"], offset=u.offset)["vote"] <= 0.5:
+            if sp > u.ac["set"] and comfort.assess(sp, 55, ac=True, fan=True, outdoor_mean=hub.outdoor["mean"])["vote"] <= 0.5:
                 out.append({"id": "ac_save", "set": sp, "saving": 6 * (sp - u.ac["set"])})
                 break
     if not out:

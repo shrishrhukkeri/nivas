@@ -137,7 +137,7 @@ const nodeLight = (f: FlatState, n: RoomName): ZoneLook["node"] => {
 
 export default function Home() {
   const flat = useStore((s) => s.flat), layout = useStore((s) => s.config!.layout), { t, room, say, lang } = useText(), { stage, top, bottom, pad } = useStage();
-  const [open, setOpen] = useState<RoomName | null>(null), [devices, setDevices] = useState(false), [gone, setGone] = useState<number[]>([]), [felt, setFelt] = useState<number | null>(null), [detail, setDetail] = useState<string | null>(null);
+  const [open, setOpen] = useState<RoomName | null>(null), [devices, setDevices] = useState(false), [gone, setGone] = useState<number[]>([]), [detail, setDetail] = useState<string | null>(null);
   const unit = flat?.unit, zones = useMemo(() => layout.zones.filter((z) => z.unit === unit), [layout, unit]);
   const look = useCallback((id: string): ZoneLook => {
     const name = id.split("/")[1] as RoomName, r = flat?.rooms[name], inc = flat?.incidents.find((i) => i.room === name && i.hazard !== "noise");
@@ -171,7 +171,6 @@ export default function Home() {
     ...advice.map((c) => { const fault = c.kind.startsWith("fault_") || c.kind.endsWith("_down"); return { id: `c${c.id}`, tone: fault ? "warn" as const : "info" as const, icon: fault ? c.kind.startsWith("fault_missing") || c.kind.endsWith("_down") ? <Unplug size={19} /> : <TriangleAlert size={19} /> : <Sparkles size={19} />, title: heading(c), text: c.reply.explanation, open: () => setDetail(about(c)), close: () => hide(c.id) }; }),
   ];
   const down = !flat.rooms.living.online;            // the fan and AC hang on this node
-  const feel = (v: number) => { setFelt(v); void press("feel", { vote: v }, (f) => f); setTimeout(() => setFelt(null), 1800); };
   const ctl = (b: { fan?: boolean; ac?: boolean; set?: number }) => void press("control", b, (f) => (f.locked ? f : {
     ...f, fan: b.fan === undefined ? f.fan : +b.fan, ac: { on: b.ac === undefined ? f.ac.on : +b.ac, set: b.set ?? f.ac.set } }));
   return (
@@ -196,7 +195,6 @@ export default function Home() {
           </div>
           {!family && <div className="card list"><div className="row"><span>{t("auto")}<small>{t(!flat.auto.on ? "auto_off" : flat.auto.paused ? "auto_paused" : flat.auto.why.includes("heat") ? "auto_heat" : flat.auto.why.includes("crowd") ? "auto_crowd" : "auto_hint")}</small></span>
             <Switch label={t("auto")} on={flat.auto.on} onChange={(v) => void press("auto", { on: v }, (f) => ({ ...f, auto: { ...f.auto, on: v, paused: false, why: v ? f.auto.why : [] } }))} /></div></div>}
-          {!family && <div className="feelrow"><span>{t("feel")}</span><div className="seg feel">{([[-1, "too_cool"], [0, "right"], [1, "too_warm"]] as [number, Key][]).map(([v, k]) => <button key={k} aria-pressed={felt === v} onClick={() => feel(v)}>{felt === v ? <Check size={18} /> : t(k)}</button>)}</div></div>}
         </section>
         {!family && <section className="block"><Ask /><AnimatePresence mode="popLayout">{asked && <Answer key={asked.id} card={asked} readOnly={family} onClose={() => hide(asked.id)} />}</AnimatePresence></section>}
         <section className="block"><h2 className="label">{t("rooms")}</h2>

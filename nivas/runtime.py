@@ -470,7 +470,7 @@ class Runtime:
                 if i.unit != unit and i.hazard != "noise" and i.level == "critical" and any(a["incident"] == i.id and a["to"] == f"unit:{unit}" for a in h.alerts)]
         return {"unit": unit, "rooms": rooms, "comfort": comfort, "air": air, "co2": None if co2 is None else round(co2), "devices": h.devices(unit), "ready": any(r.seen is not None for z, r in h.rooms.items() if z.startswith(unit + "/")), "occupancy": h.occupancy(unit), "guests": self.auto.flats[unit].guests is not None,
                 "forecast": round(f) if f else None, "ac": u.ac, "fan": u.fan, "locked": u.locked,
-                "auto": self.auto.view(unit), "private": unit in self.copilot.private, "offset": u.offset, "near": near, "status": h.risk(unit)[1],
+                "auto": self.auto.view(unit), "private": unit in self.copilot.private, "near": near, "status": h.risk(unit)[1],
                 "incidents": [i.view(wall) for i in h.incidents(unit)],
                 "history": [i.view(wall) for i in h.past if i.unit == unit and i.log[-1][1] != "raised"][:10],
                 "cards": [c for c in self.copilot.cards if c["unit"] == unit][:12]}

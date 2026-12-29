@@ -83,7 +83,6 @@ class Unit:
         self.id = uid
         self.ac = {"on": int(uid.endswith("1")), "set": 24}      # the other flats start with the fan and an open window
         self.fan = int(not self.ac["on"])
-        self.offset = 0.0
         self.locked = False
         self.sounds: deque = deque(maxlen=20)
         self.quiet_until = 0.0
@@ -671,7 +670,7 @@ class Hub:
         u, r = self.units[uid], self._climate(uid, name)
         ac = bool(u.ac["on"])
         args = {"t": r.get("t", 27.0), "rh": r.get("rh", 55.0), "ac": ac, "fan": bool(u.fan)} | override
-        return comfort.assess(args.pop("t"), args.pop("rh"), outdoor_mean=self.outdoor["mean"], offset=u.offset, **args)
+        return comfort.assess(args.pop("t"), args.pop("rh"), outdoor_mean=self.outdoor["mean"], **args)
 
     def people(self, uid: str) -> float:
         """People in the whole flat. CO2 drifts through open doors, so one room alone reads low."""

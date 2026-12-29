@@ -38,7 +38,7 @@ def pmv(ta: float, rh: float, vel: float = 0.1, met: float = 1.1, clo: float = 0
     return (0.303 * math.exp(-0.036 * m) + 0.028) * (m - hl)
 
 
-def assess(t: float, rh: float, *, ac: bool, fan: bool, outdoor_mean: float, offset: float = 0.0) -> dict:
+def assess(t: float, rh: float, *, ac: bool, fan: bool, outdoor_mean: float) -> dict:
     """Comfort on one scale: -3 cold .. 0 comfortable .. +3 hot, plus a 0-100 score."""
     if ac:
         vote = pmv(t, rh, vel=0.35 if fan else 0.1)
@@ -49,7 +49,7 @@ def assess(t: float, rh: float, *, ac: bool, fan: bool, outdoor_mean: float, off
         humid = 0.05 * max(0, rh - 65)
         vote = (t + humid - neutral) / 2.38 * 0.5
         model = "IMAC"
-    vote = max(-3.0, min(3.0, vote + offset))
+    vote = max(-3.0, min(3.0, vote))
     ppd = 100 - 95 * math.exp(-0.03353 * vote ** 4 - 0.2179 * vote ** 2)
     label = ("cold" if vote < -1.5 else "cool" if vote < -0.5 else "comfortable" if vote <= 0.5
              else "warm" if vote <= 1.5 else "hot")

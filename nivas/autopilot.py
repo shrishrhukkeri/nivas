@@ -170,7 +170,7 @@ class Autopilot:
         if f.why:
             want["fan"] = 1
         if "heat" in f.why:
-            fits = next((s for s in (COOL_SET, 25, 24) if comfort.assess(s, 55, ac=True, fan=True, outdoor_mean=self.hub.outdoor["mean"], offset=u.offset)["vote"] <= 0.5), 24)
+            fits = next((s for s in (COOL_SET, 25, 24) if comfort.assess(s, 55, ac=True, fan=True, outdoor_mean=self.hub.outdoor["mean"])["vote"] <= 0.5), 24)
             want |= {"ac": 1, "set": min(fits, f.base["set"]) if f.base["ac"] else fits}
         if "crowd" in f.why:                                  # five people give off as much heat as a small heater
             f.cooled = f.cooled or self.hub.fresh(self.hub.rooms[f"{uid}/living"]).get("t", 0) >= WARM      # and stays on once it has cooled the room

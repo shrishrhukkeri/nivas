@@ -48,7 +48,7 @@ def test_every_action_answers(hub):
     home, family = _as(url, "unit:102"), _as(url, "family:102")
     assert httpx.get(f"{url}/api/series").status_code == 401
     for path, body, want in [
-        ("control", {"fan": True}, 200), ("control", {"ac": True, "set": 26}, 200), ("control", {"set": 5}, 422), ("feel", {"vote": 1}, 200), ("privacy", {"private": True}, 200),
+        ("control", {"fan": True}, 200), ("control", {"ac": True, "set": 26}, 200), ("control", {"set": 5}, 422), ("privacy", {"private": True}, 200),
         ("ask", {"question": "Why is it stuffy?"}, 200), ("ok", {}, 200), ("push", {"sub": {"endpoint": "http://bad"}}, 422), ("action", {"card": 999, "action": "fan_on"}, 404),
         ("lab/speed", {"speed": 10}, 200), ("lab/speed", {"speed": 1}, 200), ("lab/internet", {"online": False}, 200), ("lab/internet", {"online": True}, 200), ("lab/scene", {"scene": "nope", "unit": "102"}, 404),
     ]:
