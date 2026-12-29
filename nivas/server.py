@@ -214,6 +214,12 @@ async def subscribe(sub: dict = Body(), lang: str = Body("en"), who: str = Depen
     return {"ok": True}
 
 
+@app.delete("/api/push", dependencies=[Depends(me)])
+async def unsubscribe(endpoint: str = Body(embed=True)):
+    rt.store.unsubscribe(endpoint)
+    return {"ok": True}
+
+
 @app.get("/api/lab", dependencies=[Depends(demo), Depends(me)])
 async def lab():
     return rt.lab()

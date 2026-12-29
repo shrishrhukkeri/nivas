@@ -127,7 +127,7 @@ export async function boot() {
     try {
       const config = await api<Config>("config");
       setState({ config, failed: false, waiting: false, page: config.who === "manager" ? "building" : "home" });
-      if (config.who) connect();
+      if (config.who) { connect(); refreshPush(); }
       return;
     } catch {
       if (Date.now() > until) return setState({ failed: true, waiting: false });
@@ -143,6 +143,7 @@ export async function signIn(body: { who?: string; code?: string }, stay = false
   forget();
   setState({ config: { ...getState().config!, who }, flat: null, building: null, ...(!stay && { page: who === "manager" ? "building" : "home" }) });
   connect();
+  refreshPush();
 }
 
 /** In demo mode the tabs switch identity, so one laptop can show every view. */
@@ -172,15 +173,37 @@ export function setLang(lang: Lang) {
   localStorage.setItem("nivas.lang", lang);
   document.documentElement.lang = lang;
   setState({ lang });
+  refreshPush();
 }
 
+/* ---- Alerts when the app is closed. This browser's own subscription is the truth for the switch. ---- */
+const canPush = () => "serviceWorker" in navigator && "PushManager" in window && typeof Notification !== "undefined";
+const subscription = async () => (canPush() ? (await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()) ?? null : null);
+export const pushOn = async () => canPush() && Notification.permission === "granted" && !!(await subscription());
+
+/** True if alerts can now reach this browser. */
 export async function enablePush(): Promise<boolean> {
-  const { config, lang } = getState();
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || (await Notification.requestPermission()) !== "granted") return false;
-  const reg = await navigator.serviceWorker.ready;
-  const raw = atob(config!.push_key.replace(/-/g, "+").replace(/_/g, "/"));
-  const key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
-  const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
-  await api("push", { sub: sub.toJSON(), lang });
+  if (!canPush() || (await Notification.requestPermission()) !== "granted") return false;
+  await register();
   return true;
 }
+
+export async function disablePush(): Promise<void> {
+  const sub = await subscription();
+  if (!sub) return;
+  await sub.unsubscribe();                                     // from here on nothing can reach this browser
+  await api("push", { endpoint: sub.endpoint }, "DELETE").catch(() => undefined);      // the hub also drops it by itself when a send fails
+}
+
+async function register() {
+  const { config, lang } = getState(), reg = await navigator.serviceWorker.ready;
+  const key = Uint8Array.from(atob(config!.push_key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  let sub = await reg.pushManager.getSubscription();
+  const old = sub?.options.applicationServerKey;
+  if (sub && old && new Uint8Array(old).join() !== key.join()) { await sub.unsubscribe(); sub = null; }      // made for another hub key, so it would never arrive
+  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  await api("push", { sub: sub.toJSON(), lang });
+}
+
+/** Tells the hub again who and which language this browser is for. A hub that restarted may have forgotten. */
+const refreshPush = () => void pushOn().then((on) => (on ? register() : undefined)).catch(() => undefined);

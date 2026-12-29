@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Building2, Check, ChevronRight, ChevronsUpDown, HeartHandshake, House, LogOut, Moon, Settings2, ShieldCheck, Sun, WifiOff, X, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useText, type Key } from "./i18n";
-import { api, enablePush, setLang, setTheme, signIn, useStore, press } from "./store";
+import { api, disablePush, enablePush, pushOn, setLang, setTheme, signIn, useStore, press } from "./store";
 import type { Lang } from "./types";
 import { Sheet, Switch } from "./ui";
 
@@ -63,13 +63,20 @@ export function ThemeSwitch() {
 
 export function Settings() {
   const { t, lang } = useText(), flat = useStore((s) => s.flat), resident = useStore((s) => s.config!.who!.startsWith("unit")), [open, setOpen] = useState(false);
-  const [push, setPush] = useState<"" | "on" | "no">(typeof Notification !== "undefined" && Notification.permission === "granted" ? "on" : "");
+  const [push, setPush] = useState<"" | "on" | "no">(""), turn = useRef(0);
+  useEffect(() => { if (open) { const mine = turn.current; void pushOn().then((on) => mine === turn.current && setPush(on ? "on" : "")).catch(() => undefined); } }, [open]);
+  const alerts = async (on: boolean) => {
+    const mine = ++turn.current;
+    setPush(on ? "on" : "");                                   // shown at once, then checked
+    const ok = await (on ? enablePush() : disablePush().then(() => true)).catch(() => false);
+    if (mine === turn.current && !ok) setPush(on ? "no" : "on");
+  };
   return (
     <>
       <button className="icon" onClick={() => setOpen(true)} aria-label={t("settings")}><Settings2 size={21} /></button>
       <Sheet open={open} onClose={() => setOpen(false)} title={t("settings")}>
         <div className="row"><span>{t("language")}</span><div className="seg small">{([["en", "English"], ["hi", "हिन्दी"], ["kn", "ಕನ್ನಡ"]] as [Lang, string][]).map(([k, n]) => <button key={k} aria-pressed={lang === k} onClick={() => setLang(k)}>{n}</button>)}</div></div>
-        <div className="row"><span>{t("alerts")}<small>{push === "no" ? t("alerts_no") : t("alerts_hint")}</small></span><Switch label={t("alerts")} on={push === "on"} onChange={() => void enablePush().then((ok) => setPush(ok ? "on" : "no")).catch(() => setPush("no"))} /></div>
+        <div className="row"><span>{t("alerts")}<small>{push === "no" ? t("alerts_no") : t("alerts_hint")}</small></span><Switch label={t("alerts")} on={push === "on"} onChange={(v) => void alerts(v)} /></div>
         {resident && flat && <div className="row"><span>{t("private")}<small>{t("private_hint")}</small></span><Switch label={t("private")} on={flat.private} onChange={(v) => void press("privacy", { private: v }, (f) => ({ ...f, private: v }))} /></div>}
       </Sheet>
     </>

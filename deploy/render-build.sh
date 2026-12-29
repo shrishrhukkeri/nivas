@@ -6,4 +6,5 @@ uv sync --no-dev --frozen
 npm --prefix web ci --silent
 npm --prefix web run build
 .venv/bin/python -m nivas.trained
-.venv/bin/python -c "import nivas.server"      # makes the sign-in key now, so a restart does not sign visitors out
+# Make the sign-in and alert keys now, so a restart does not sign visitors out or stop their alerts
+.venv/bin/python -c "import nivas.server; from nivas.push import Push; Push(None)"

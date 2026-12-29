@@ -53,6 +53,10 @@ def test_every_action_answers(hub):
         ("lab/speed", {"speed": 10}, 200), ("lab/speed", {"speed": 1}, 200), ("lab/internet", {"online": False}, 200), ("lab/internet", {"online": True}, 200), ("lab/scene", {"scene": "nope", "unit": "102"}, 404),
     ]:
         assert home.post(f"/api/{path}", json=body).status_code == want, path
+    phone = {"endpoint": "https://push.example/abc", "keys": {"p256dh": "x", "auth": "y"}}
+    assert home.post("/api/push", json={"sub": phone}).status_code == 200
+    assert httpx.request("DELETE", f"{url}/api/push", json={"endpoint": phone["endpoint"]}).status_code == 401
+    assert home.request("DELETE", "/api/push", json={"endpoint": phone["endpoint"]}).status_code == 200
     assert home.get("/api/lab").status_code == 200 and len(home.get("/api/series").json()["points"]) > 50
     for path, body in (("ask", {"question": "What are they doing?"}), ("ok", {}), ("control", {"fan": True})):
         assert family.post(f"/api/{path}", json=body).status_code == 403
