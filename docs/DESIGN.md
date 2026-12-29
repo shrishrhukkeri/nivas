@@ -132,7 +132,7 @@ A manual change pauses it for 30 minutes, and one switch turns it off. It never 
 1. **Trigger:** an alarm, stuffy air, heat and humidity, a loud sound, an unusual pattern, or a resident's question.
 2. **Sensor story:** a short packet of readings, trends, comfort and actions already tested on the twin.
 3. **Straight answers:** common questions about air, heat, power, gas, sensors and a baby are worked out from the sensors, so the answer is short and always agrees with the readings.
-4. **Two-level AI:** a local model in Ollama answers other everyday questions on the hub. Groq `openai/gpt-oss-120b`, with `openai/gpt-oss-20b` as backup, writes critical summaries and reviews local answers. Offline, an alarm keeps its checked text, because a small model may not reword a warning.
+4. **Two-level AI:** a local model in Ollama (Qwen 3.5 2B) answers other everyday questions on the hub. Groq `openai/gpt-oss-120b`, with `openai/gpt-oss-20b` as backup, writes critical summaries and reviews local answers. Offline, an alarm keeps its checked text, because a small model may not reword a warning.
 5. **Schema check:** `severity`, `explanation`, `likely_cause`, `actions[]`, `emergency_summary`, `confidence`, with one retry.
 6. **Guards:** a reply must be short and agree with the sensors, every number must match the packet, every action must come from the tested list, and severity cannot be lowered.
 7. **Safe fallback:** hazard advice appears instantly from a fixed message in English, Hindi or Kannada. AI then adds detail.

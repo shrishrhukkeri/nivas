@@ -1,6 +1,6 @@
 """50 situations through the copilot with the local model only: is each reply valid, true to the sensors and on topic?
 
-    LOCAL_MODEL=gemma3:1b uv run python evals/copilot.py [out.json]
+    LOCAL_MODEL=qwen3.5:2b uv run python evals/copilot.py [out.json]
 
 "On topic" is a checklist, not a person's score: each situation lists what a useful reply must mention or suggest.
 """

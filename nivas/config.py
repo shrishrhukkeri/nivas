@@ -23,7 +23,7 @@ MQTT_USER = os.getenv("MQTT_USER", "")
 MQTT_PASSWORD = os.getenv("MQTT_PASSWORD", "")
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
-LOCAL_MODEL = os.getenv("LOCAL_MODEL", "gemma3:1b")
+LOCAL_MODEL = os.getenv("LOCAL_MODEL", "qwen3.5:2b")
 LOCAL_TIMEOUT = float(os.getenv("LOCAL_TIMEOUT", "45"))
 
 GROQ_URL = os.getenv("GROQ_URL", "https://api.groq.com/openai/v1")

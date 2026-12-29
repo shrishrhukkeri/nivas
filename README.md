@@ -54,7 +54,7 @@ NIVAS is multimodal through its sensors and sound. It has no camera, by choice.
 1. **Sense.** An ESP32 node in each room reads air, heat, gas, presence and loudness.
 2. **Protect.** The node decides its own alarm and sounds its own buzzer. It needs no hub, Wi-Fi or AI.
 3. **Understand.** One Raspberry Pi 5 serves the building. Its digital twin learns each room, forecasts the next 15 minutes and tests comfort advice before it is offered.
-4. **Explain.** Common questions are answered straight from the sensors. A small AI model on the hub handles the rest, in English, Hindi and Kannada.
+4. **Explain.** Common questions are answered straight from the sensors. In English, a small AI model on the hub (Qwen 3.5 2B) handles the rest. In Hindi and Kannada, the fixed messages work offline and the cloud model adds to them when online.
 5. **Act.** NIVAS cools a hot room and turns the fan on when guests arrive. If an alarm goes unanswered for 60 seconds, family and security are alerted.
 
 A larger cloud model (Groq `openai/gpt-oss-120b`) can review answers when online. It is optional.
@@ -77,7 +77,7 @@ A dead gas sensor looks exactly like clean air. NIVAS checks every node and sens
 
 ## Results so far
 
-**AI replies:** 50 situations, using only a local 2-billion-parameter model on a laptop.
+**AI replies:** 50 situations, using only the local model, Qwen 3.5 2B, on a laptop.
 
 | Check | Result |
 |---|---|
@@ -139,7 +139,7 @@ cp .env.example .env
 ```
 
 ```bash
-ollama pull gemma3:1b
+ollama pull qwen3.5:2b
 ```
 
 ```bash

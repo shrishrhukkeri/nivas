@@ -18,7 +18,7 @@ On the Pi:
 sudo bash nivas/deploy/setup.sh
 ```
 
-It installs everything, names the Pi `nivas`, gives each node its own password, downloads the local AI model (about 800 MB) and starts NIVAS. It is safe to run again.
+It installs everything, names the Pi `nivas`, gives each node its own password, downloads the local AI model (Qwen 3.5 2B, about 2.7 GB) and starts NIVAS. It is safe to run again.
 
 At the end it prints the lines for `firmware/nivas_node/secrets.h`. **They are shown once.**
 
