@@ -2,10 +2,11 @@
 import hashlib
 import hmac
 import logging
+import os
 import secrets
 from contextlib import asynccontextmanager
 
-from fastapi import Body, Cookie, Depends, FastAPI, HTTPException, Response, WebSocket, WebSocketDisconnect
+from fastapi import Body, Cookie, Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -281,13 +282,13 @@ async def ws(socket: WebSocket):
         rt.sockets.pop(socket, None)
 
 
-DIST = config.ROOT / "web" / "dist"
+DIST, SITE = config.ROOT / "web" / "dist", "https://nivas.run.place"
 if (DIST / "assets").exists():
     app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
 
 
 @app.get("/{path:path}", include_in_schema=False)
-def page(path: str):
+def page(path: str, request: Request):
     if path.startswith("api/"):
         raise HTTPException(404)
     f = (DIST / path).resolve()
@@ -295,4 +296,7 @@ def page(path: str):
         return FileResponse(f)
     if not (DIST / "index.html").exists():
         return Response("Build the web app first: cd web && npm install && npm run build", 503)
-    return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})      # so an update is picked up at once
+    fresh, own = {"Cache-Control": "no-cache"}, os.getenv("RENDER_EXTERNAL_HOSTNAME")      # so an update is picked up at once
+    if own and request.headers.get("host") == own:        # a link to Render's own address gets its preview from there too
+        return Response((DIST / "index.html").read_text().replace(SITE, f"https://{own}"), media_type="text/html", headers=fresh)
+    return FileResponse(DIST / "index.html", headers=fresh)

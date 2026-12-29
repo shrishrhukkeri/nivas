@@ -133,3 +133,17 @@ def test_a_press_shows_on_every_screen_at_once(hub):
         for ws in screens:
             ws.close()
     assert sorted(slow)[6] < 0.15, slow
+
+
+def test_shared_links_have_a_preview(monkeypatch, tmp_path):
+    """Chat apps read the preview from the address that was shared, so Render's own address must point at itself."""
+    from fastapi.testclient import TestClient
+    from nivas import server
+    (tmp_path / "index.html").write_text((server.config.ROOT / "web" / "index.html").read_text())
+    monkeypatch.setattr(server, "DIST", tmp_path)
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "nivas-x.onrender.com")
+    c = TestClient(server.app)
+    own, main, odd = (c.get("/", headers={"host": h}).text for h in ("nivas-x.onrender.com", "nivas.run.place", "evil.example"))
+    assert 'og:image" content="https://nivas-x.onrender.com/share.jpg"' in own and "run.place" not in own
+    assert 'og:image" content="https://nivas.run.place/share.jpg"' in main and main == odd
+    assert (server.config.ROOT / "web" / "public" / "share.jpg").stat().st_size < 300_000      # larger ones are dropped by some apps
