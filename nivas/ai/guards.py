@@ -19,6 +19,9 @@ _NEGATED = re.compile(r"\b(do not|don't|never|avoid|without|not)\b[^.]{0,40}$", 
 _STUFFY = re.compile(r"\bstuffy\b|\b(poor|bad|little|low) (ventilation|airflow)|\b(lack of|not enough|little) (fresh )?air\b", re.I)
 _NOT = re.compile(r"(\bnot?\b|n't\b|\bnever\b|\bwithout\b)[^.]{0,25}$", re.I)
 WORDS, WORDS_ALARM = 28, 34
+# Things no sensor can know. A responder must never be told the flat is empty on a guess.
+_GUESS = re.compile(r"\b(occupants?|residents?|people|persons?|everyone|family|someone)\b[^.]{0,25}\b(evacuating|evacuated|leaving|left|escap\w+|unconscious|trapped|(is|are) (safe|out|outside|inside))\b"
+                    r"|\b(services|responders|security|help|brigade|112|1906)\b[^.]{0,12}\b(has|have|had) been (called|contacted|alerted|notified|informed)", re.I)
 _CO2 = re.compile(r"CO\s?2|CO₂|carbon dioxide", re.I)
 
 
@@ -68,6 +71,8 @@ def check(raw: str | dict, packet: dict) -> tuple[Reply | None, str]:
     text = f"{reply.explanation} {reply.emergency_summary}"
     if hazard and _UNSAFE.search(text):
         return None, "unsafe wording"
+    if hazard and _GUESS.search(text):
+        return None, "claims something no sensor can know"
     if len(reply.explanation.split()) > (WORDS_ALARM if hazard else WORDS):
         return None, "too long, use at most 20 words"
     if str(packet.get("trigger", "")).startswith("co_") and _CO2.search(f"{text} {reply.likely_cause}"):

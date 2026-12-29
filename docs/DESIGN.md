@@ -78,7 +78,7 @@ Wiring and setup are in the [node guide](../firmware/README.md).
 
 **Loud sounds:** a very loud or rising sound makes the app ask "Are you OK?". During a gas or CO alarm, a loud sound cuts the wait to 30 seconds. Quiet never cancels an alarm.
 
-**AI limits:** the supervisor can bring a call for help forward. It can never delay, lower or cancel an alarm, and no alarm waits for it.
+**AI limits:** the supervisor can bring a call for help forward, but only when the sensors show a reason: gas at 1.5 times the alarm limit or more, a loud sound, or a sensor or node lost during the alarm. It can never delay, lower or cancel an alarm, and no alarm waits for it.
 
 NIVAS complements certified gas and CO alarms and does not replace them.
 
@@ -144,6 +144,7 @@ Comfort uses PMV (ISO 7730) while the AC is on and India's adaptive model (IMAC)
 | KPI | Target | Result so far |
 |---|---|---|
 | Unanswered CO to family and security | Under 90 s | 60 s (simulator) |
+| Gas leak to alarm | Not set | 4.9 s average, 10 live runs (simulator) |
 | Air forecast at 15 min, average error | Under 15% | 3.2% (simulator) |
 | Node and sensor faults noticed | 95% | 39 of 40 (simulator) |
 | False fault reports | Under 1 a day per building | 0 in 972 node-hours (simulator) |

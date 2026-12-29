@@ -8,17 +8,38 @@ NIVAS senses the air in every room, sounds an alarm on the spot when gas or CO i
 
 Built by Team Streetwise for the Samsung Innovation Campus Hackathon 2026, Problem Statement 2: *GenAI-Powered Multimodal Indoor Ambient Climate & Building Safety Copilot*.
 
+**[Watch the demo video](presentation/NIVAS_demo.mp4)** (3 min 24 s, [subtitles](presentation/NIVAS_demo.srt)) · **[See the slides](presentation/NIVAS_Streetwise.pptx)**
+
 ![The Lab: guests on a hot afternoon, and NIVAS has turned on the AC and fan](docs/images/lab.png)
 
 | Home | Gas alarm | Sensor check |
 |---|---|---|
 | ![Home](docs/images/home.png) | ![Gas alarm](docs/images/alarm.png) | ![Sensor fault](docs/images/sensor-fault.png) |
 
+## How it meets the brief
+
+| The brief asks for | In NIVAS |
+|---|---|
+| More than rigid rules such as "if temp > 26, turn on AC" | Temperature, humidity, air quality, gas, presence and sound are read together, and every action comes with a reason |
+| Multi-sensor environmental telemetry | One ESP32 node per room reports to a Raspberry Pi 5 over MQTT |
+| GenAI orchestration and prompt pipeline | Structured sensor summary, local model, optional cloud review, fixed JSON reply, checks |
+| Explanations, AC and ventilation advice, emergency summaries | Short answers in Home, actions tested on the digital twin, and an AI summary of each gas or CO alarm |
+| Interactive building management and copilot UI | Home for residents, Building for managers, Lab for simulations |
+
+| KPI in the brief | Result so far |
+|---|---|
+| GenAI Contextual Relevance | 49 of 50 replies on topic (automatic checklist, local model) |
+| Structured Output Integrity | 49 of 50 in the right format on the first try, 50 of 50 after checks |
+| Edge Anomaly Response | About 5 seconds from the start of a gas leak to the alarm (simulation) |
+| Bonus: Sensor Fault Detection | 39 of 40 faults noticed (simulation) |
+
+NIVAS is multimodal through its sensors and sound. It has no camera, by choice.
+
 ## What is in this repository
 
 | Folder | What it holds |
 |---|---|
-| [presentation](presentation) | The slides (PowerPoint, with speaker notes) |
+| [presentation](presentation) | The demo video with subtitles, and the slides (PowerPoint, with speaker notes) |
 | [firmware](firmware/README.md) | Arduino sketch for the three ESP32 nodes, with wiring |
 | [nivas](nivas) | The hub that runs on the Raspberry Pi: safety, digital twin, AI, simulator |
 | [web](web) | The web app with the live 3D view |
@@ -41,7 +62,7 @@ A larger cloud model (Groq `openai/gpt-oss-120b`) can review answers when online
 ### What keeps the AI safe
 
 - Every reply must fit a fixed format, use only real sensor numbers and pick only from checked actions. Otherwise a checked message is shown.
-- AI can bring a call for help forward. It can never delay, lower or silence an alarm.
+- AI can bring a call for help forward, and only when the sensors show a reason. It can never delay, lower or silence an alarm.
 - During a gas leak, fan and AC switches lock, because a switch can spark.
 
 ### Sensors that check themselves
@@ -71,6 +92,7 @@ Of the 50 replies shown, 28 came straight from the sensors, 12 were checked safe
 
 | Check | Result |
 |---|---|
+| Start of a gas leak to the alarm | 4.9 seconds on average, 10 live runs |
 | Unanswered CO alarm to family and security | 60 seconds |
 | 15-minute CO2 forecast, average error | 3.2% (5.0% if you assume no change) |
 | Injected node and sensor faults noticed | 39 of 40, within 92 seconds |

@@ -247,6 +247,18 @@ def test_a_model_can_never_drop_the_first_safety_step_or_answer_over_an_alarm():
     asyncio.run(main())
 
 
+def test_ai_may_only_call_help_early_for_a_reason_the_sensors_show():
+    w = World()
+    switch(w.sim, "201", "lpg", True)
+    w.run(12)
+    inc = w.hub.incidents("201")[0]
+    assert inc.stage == "alert" and not w.hub.may_hurry(inc), "just past the limit: the resident gets the full minute"
+    inc.value = 3200
+    assert w.hub.may_hurry(inc)
+    inc.value, inc.node_lost = 2100, True
+    assert w.hub.may_hurry(inc)
+
+
 def test_the_most_urgent_reply_goes_first():
     import asyncio
     from nivas.ai.copilot import Turns

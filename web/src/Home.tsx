@@ -126,6 +126,9 @@ function DevicesSheet({ open, onClose, flat }: { open: boolean; onClose: () => v
   );
 }
 
+/** What a card is about. A newer card about the same thing takes its place, also while it is open. */
+const about = (c: Card) => `${c.kind} ${c.room} ${c.sensor ?? ""}`;
+
 const TINT = { good: 0.1, warn: 0.55, bad: 0.65 };
 const nodeLight = (f: FlatState, n: RoomName): ZoneLook["node"] => {
   const d = f.devices[n], s = Object.values(d.sensors);
@@ -134,7 +137,7 @@ const nodeLight = (f: FlatState, n: RoomName): ZoneLook["node"] => {
 
 export default function Home() {
   const flat = useStore((s) => s.flat), layout = useStore((s) => s.config!.layout), { t, room, say, lang } = useText(), { stage, top, bottom, pad } = useStage();
-  const [open, setOpen] = useState<RoomName | null>(null), [devices, setDevices] = useState(false), [gone, setGone] = useState<number[]>([]), [felt, setFelt] = useState<number | null>(null), [detail, setDetail] = useState<number | null>(null);
+  const [open, setOpen] = useState<RoomName | null>(null), [devices, setDevices] = useState(false), [gone, setGone] = useState<number[]>([]), [felt, setFelt] = useState<number | null>(null), [detail, setDetail] = useState<string | null>(null);
   const unit = flat?.unit, zones = useMemo(() => layout.zones.filter((z) => z.unit === unit), [layout, unit]);
   const look = useCallback((id: string): ZoneLook => {
     const name = id.split("/")[1] as RoomName, r = flat?.rooms[name], inc = flat?.incidents.find((i) => i.room === name && i.hazard !== "noise");
@@ -158,14 +161,14 @@ export default function Home() {
   const tone = hazard ? TONES.bad : blind ? TONES.warn : !known ? TONES.idle : air >= 72 ? TONES.good : air >= 45 ? TONES.warn : TONES.bad;
   const title = hazard ? t("danger", { room: low(room(hazard.room)) }) : blind ? t("blind", { room: low(room(blind)) }) : t(!known ? "air_unknown" : air >= 72 ? "air_good" : air >= 45 ? "air_fair" : "air_poor");
   const cards = flat.cards.filter((c) => !gone.includes(c.id) && !HAZARD.some((h) => c.kind.startsWith(h)) && !repaired(flat, c));
-  const asked = cards.find((c) => c.kind === "question"), advice = cards.filter((c) => c.kind !== "question").filter((c, i, l) => l.findIndex((x) => x.kind === c.kind && x.sensor === c.sensor) === i), shown = advice.find((c) => c.id === detail);
+  const asked = cards.find((c) => c.kind === "question"), advice = cards.filter((c) => c.kind !== "question").filter((c, i, l) => l.findIndex((x) => about(x) === about(c)) === i), shown = advice.find((c) => about(c) === detail);
   const hide = (id: number) => { setGone((g) => [...g, id]); setDetail(null); };
   const heading = (c: Card) => say("alert", c.kind, { room: c.room, sensor: c.sensor });
   const notices: NoticeItem[] = [
     ...hazards.map((i) => ({ id: `h${i.id}`, tone: i.level === "critical" ? "bad" as const : "warn" as const, solid: i.level === "critical", icon: i.hazard === "co" ? <Wind size={19} /> : <Flame size={19} />, title: say("alert", `${i.hazard}_${i.level}`, { room: i.room, unit: i.unit }),
       text: i.level === "critical" && (!family || i.stage === "escalated") ? t("tap_help") : undefined, value: <strong>{i.value.toLocaleString()}<small>ppm</small></strong>, open: i.level === "critical" && (!family || i.stage === "escalated") ? () => useStore.setState({ alarmHidden: [] }) : undefined })),
     ...flat.near.map((n) => ({ id: `n${n.unit}${n.hazard}`, tone: "bad" as const, icon: <ShieldAlert size={19} />, title: say("alert", `near_${n.hazard}`), text: t("near") })),
-    ...advice.map((c) => { const fault = c.kind.startsWith("fault_") || c.kind.endsWith("_down"); return { id: `c${c.id}`, tone: fault ? "warn" as const : "info" as const, icon: fault ? c.kind.startsWith("fault_missing") || c.kind.endsWith("_down") ? <Unplug size={19} /> : <TriangleAlert size={19} /> : <Sparkles size={19} />, title: heading(c), text: c.reply.explanation, open: () => setDetail(c.id), close: () => hide(c.id) }; }),
+    ...advice.map((c) => { const fault = c.kind.startsWith("fault_") || c.kind.endsWith("_down"); return { id: `c${c.id}`, tone: fault ? "warn" as const : "info" as const, icon: fault ? c.kind.startsWith("fault_missing") || c.kind.endsWith("_down") ? <Unplug size={19} /> : <TriangleAlert size={19} /> : <Sparkles size={19} />, title: heading(c), text: c.reply.explanation, open: () => setDetail(about(c)), close: () => hide(c.id) }; }),
   ];
   const down = !flat.rooms.living.online;            // the fan and AC hang on this node
   const feel = (v: number) => { setFelt(v); void press("feel", { vote: v }, (f) => f); setTimeout(() => setFelt(null), 1800); };

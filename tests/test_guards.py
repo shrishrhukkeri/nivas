@@ -84,3 +84,9 @@ def test_carbon_monoxide_is_never_called_co2():
     p = PACKET | {"trigger": "co_critical", "now": {"co_ppm": 145}, "switching_locked": False}
     assert check(GOOD | {"explanation": "CO2 is at 145 ppm. Leave now."}, p)[0] is None
     assert check(GOOD | {"explanation": "Carbon monoxide is at 145 ppm. Leave now."}, p)[0]
+
+
+def test_a_responder_is_never_told_a_guess_about_people():
+    for claim in ("LPG leak in the kitchen, occupants evacuating.", "Gas leak. All residents have left the flat.", "Gas leak. Emergency services have been contacted."):
+        assert check(GOOD | {"emergency_summary": claim}, PACKET)[1] == "claims something no sensor can know", claim
+    assert check(GOOD | {"emergency_summary": "Cooking gas leak in the kitchen. Take everyone outside."}, PACKET)[0]

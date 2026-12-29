@@ -127,6 +127,7 @@
     "power_best": ["Not much more. {set}° already suits this room.", "ज़्यादा नहीं। {set}° इस कमरे के लिए ठीक है।", "ಹೆಚ್ಚೇನಿಲ್ಲ. ಈ ಕೋಣೆಗೆ {set}° ಸರಿಯಾಗಿದೆ."],
     "power_cooling": ["Not yet. It's {t}° and still cooling to {set}°.", "अभी नहीं। {t}° है और {set}° तक ठंडा हो रहा है।", "ಇನ್ನೂ ಇಲ್ಲ. ಈಗ {t}°, {set}° ಗೆ ತಂಪಾಗುತ್ತಿದೆ."],
     "hot_yes": ["It's {t}° with {rh}% humidity, so it feels hot.", "{t}° और {rh}% नमी है, इसलिए गर्मी लग रही है।", "{t}° ಮತ್ತು {rh}% ತೇವಾಂಶ ಇದೆ, ಆದ್ದರಿಂದ ಸೆಕೆ ಎನಿಸುತ್ತದೆ."],
+    "hot_easing": ["It's {t}° with {rh}% humidity, so it feels hot. The AC and fan are now cooling the room.", "{t}° और {rh}% नमी है, इसलिए गर्मी लग रही है। AC और पंखा अब कमरा ठंडा कर रहे हैं।", "{t}° ಮತ್ತು {rh}% ತೇವಾಂಶ ಇದೆ, ಆದ್ದರಿಂದ ಸೆಕೆ. AC ಮತ್ತು ಫ್ಯಾನ್ ಈಗ ಕೋಣೆಯನ್ನು ತಂಪಾಗಿಸುತ್ತಿವೆ."],
     "hot_no": ["It's {t}° with {rh}% humidity, which is comfortable.", "{t}° और {rh}% नमी है, जो आरामदायक है।", "{t}° ಮತ್ತು {rh}% ತೇವಾಂಶ ಇದೆ, ಆರಾಮದಾಯಕವಾಗಿದೆ."],
     "air_good": ["The air is fresh. CO2 is {co2} ppm, well under the 1,000 limit.", "हवा ताज़ी है। CO2 {co2} ppm है, 1,000 की सीमा से काफ़ी कम।", "ಗಾಳಿ ತಾಜಾ ಆಗಿದೆ. CO2 {co2} ppm, 1,000 ಮಿತಿಗಿಂತ ಕಡಿಮೆ."],
     "gas_none": ["No gas found. LPG is {lpg} ppm and CO is {co} ppm.", "गैस नहीं मिली। LPG {lpg} ppm और CO {co} ppm है।", "ಅನಿಲ ಕಂಡುಬಂದಿಲ್ಲ. LPG {lpg} ppm, CO {co} ppm."],

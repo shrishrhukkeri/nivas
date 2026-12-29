@@ -178,3 +178,20 @@ def test_every_buzzer_in_the_flat_joins_an_alarm_and_stops_with_it():
 def test_scene_names_match_their_nodes():
     from nivas.scenes import NEEDS
     assert set(NEEDS) == set(SCENES)
+
+
+def test_the_copilot_explains_the_heat_right_after_nivas_steps_in():
+    rt, go, told = flat()
+    seen = []
+    rt.copilot.handle = lambda unit, room, kind, inc=None, *a: seen.append((unit, kind)) or _nothing()
+    rt.spawn, rt.hub.on_trigger = lambda c: c.close(), rt._trigger
+    rt.scene("101", "heat", True)
+    go(25)
+    assert seen == [("101", "humid_heat")] and told == ["auto_heat_ac"], "one explanation, and no second alert for the same thing"
+    from nivas.ai import answers
+    text, _ = answers.answer(rt.hub, "101", "living", "hot", [])
+    assert "feels hot" in text and "AC and fan are now cooling" in text
+
+
+async def _nothing():
+    return None

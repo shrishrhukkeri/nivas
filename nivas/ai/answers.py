@@ -58,6 +58,8 @@ def answer(hub: Hub, unit: str, room: str, asked: str, options: list[dict], lang
         if t is None or "rh" not in r:
             return None
         warm = hub.comfort(unit, room)["vote"] > 0.5
+        if warm and unit in hub.easing and u.ac["on"]:
+            return say("hot_easing", rh=f"{r['rh']:.0f}", set=u.ac["set"])
         return say("hot_yes" if warm else "hot_no", rh=f"{r['rh']:.0f}", set=u.ac["set"]) if warm or not (u.ac["on"] and t > u.ac["set"] + 2) else say("power_cooling", set=u.ac["set"])
     if co2 is None:
         return None

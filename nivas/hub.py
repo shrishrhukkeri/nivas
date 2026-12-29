@@ -13,7 +13,7 @@ import numpy as np
 from . import comfort
 from .audio import classify
 from .health import DEVICE, LEARNED, SAFETY, RoomHealth, Signals, number as _num
-from .l0 import co_channel, lpg_channel
+from .l0 import CO_CRITICAL, LPG_CRITICAL, co_channel, lpg_channel
 from .layout import CORRIDORS, UNITS, ZONES, floor_of, neighbours
 from .twin import RoomTwin, occupancy_band
 
@@ -253,6 +253,12 @@ class Hub:
             if sooner < inc.deadline:
                 inc.deadline = sooner
                 inc.note(self.clock.wall(), "loud sound, wait shortened")
+
+    def may_hurry(self, inc: Incident) -> bool:
+        """The AI may shorten the minute a resident has to answer, but only for a reason the sensors can show."""
+        limit = {"co": CO_CRITICAL, "lpg": LPG_CRITICAL}.get(inc.hazard)
+        loud = any(self.clock.wall() - w < 30 for w, s in self._sounds(inc.unit))
+        return limit is not None and (inc.value >= 1.5 * limit or inc.node_lost or inc.sensor_doubt or loud)
 
     def escalate(self, inc: Incident, why: str) -> None:
         if inc.stage in ("escalated", "resolved"):
@@ -618,7 +624,7 @@ class Hub:
             if self._held((uid, name, "stuffy"), room.last.get("co2", 0) >= STUFFY_PPM, sim, 120):
                 self._fire(uid, name, "stuffy", sim)
             present = room.last.get("pir", 0) > 0
-            if self._held((uid, name, "hot"), present and uid not in self.easing and self.comfort_known(uid, name) and self.comfort(uid, name)["vote"] > 1.0, sim, 300):
+            if self._held((uid, name, "hot"), present and self.comfort_known(uid, name) and self.comfort(uid, name)["vote"] > 1.0, sim, 0 if uid in self.easing else 300):      # say why at once when NIVAS has just stepped in
                 self._fire(uid, name, "humid_heat", sim)
             if self.anomaly and self._held((uid, name, "odd"), self.anomaly.odd(room), sim, 300):
                 self._fire(uid, name, "unusual", sim)

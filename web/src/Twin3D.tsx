@@ -1,8 +1,10 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Component, memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Component, memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createRoot } from "react-dom/client";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { create } from "zustand";
 import { useStore } from "./store";
 import { TEX, type Built, type Mat, type V3 } from "./twin/kit";
 import { corridor, FAN, FLAT_D, FLAT_W, flat, GAP, garden, LAMPS, NODES, PANES, person, SPAN, WALL } from "./twin/model";
@@ -254,7 +256,7 @@ const ROOM_AT: Record<string, V3> = { living: [5.4, 0.95, 1.2], kitchen: [1.5, 0
 const VIEW = { home: new THREE.Vector3(6.2, 10.6, -10.4), flat: new THREE.Vector3(5.2, 11, -10.6), wide: new THREE.Vector3(17, 17.5, -25), tall: new THREE.Vector3(24, 20, -24) };
 const box3 = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
 
-export default function Twin3D({ zones, look, focus = null, home = 0, single = false, onPick, tag, pad = {} }: Props) {
+function View({ slot, zones, look, focus = null, home = 0, single = false, onPick, tag, pad = {} }: Props & { slot: string }) {
   const night = useStore((s) => s.theme) === "dark", [life, setLife] = useState(0), [seen, setSeen] = useState(true), host = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), [tall, setTall] = useState(false);
   const floors = useMemo(() => [...new Set(zones.map((z) => z.floor))], [zones]);
   const byUnit = useMemo(() => zones.reduce((m, z) => m.set(z.unit, [...(m.get(z.unit) ?? []), z]), new Map<string, Zone[]>()), [zones]);
@@ -272,7 +274,7 @@ export default function Twin3D({ zones, look, focus = null, home = 0, single = f
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting)), ro = new ResizeObserver(([e]) => setTall(e.contentRect.width < e.contentRect.height * 1.15));
+    const io = new IntersectionObserver((all) => setSeen(all[all.length - 1].isIntersecting)), ro = new ResizeObserver(([e]) => setTall(e.contentRect.width < e.contentRect.height * 1.15));
     io.observe(el); ro.observe(el);
     return () => { io.disconnect(); ro.disconnect(); };
   }, []);
@@ -303,11 +305,36 @@ export default function Twin3D({ zones, look, focus = null, home = 0, single = f
               <Ground w={42} d={24} x={8.7} z={3.4} y={-0.8} night={night} />
             </>
           )}
-          <Rig boxes={area} dir={single ? VIEW.home : focus ? VIEW.flat : tall ? VIEW.tall : VIEW.wide} home={home} gentle={single} pad={{ top: 16, right: 16, bottom: 16, left: 16, ...pad }} />
+          <Rig key={slot} boxes={area} dir={single ? VIEW.home : focus ? VIEW.flat : tall ? VIEW.tall : VIEW.wide} home={home} gentle={single} pad={{ top: 16, right: 16, bottom: 16, left: 16, ...pad }} />
           {labels.length > 0 && <Labels box={box} anchors={anchors} top={top} />}
         </Canvas>
         {labels.length > 0 && <div className="tags" ref={box}>{labels.map(([a, x]) => <button key={a.id} data-id={a.id} aria-label={x.label ?? x.text} className={`tag tone-${x.tone}`} onClick={() => { const [u, r] = a.id.split("/"); onPick?.(u, r ?? "living"); }}>{x.icon}{x.text}</button>)}</div>}
       </div>
     </Safe>
   );
+}
+
+/* ---- One view for the whole app --------------------------------------------------------------------- */
+/** Starting a 3D view takes over a second, because the graphics card has to compile it. So there is only one:
+ *  it lives in its own element, and each page borrows it. */
+const useShown = create<{ slot: string; props: Props | null }>(() => ({ slot: "", props: null }));
+const Shown = () => { const { slot, props } = useShown(); return props && <View slot={slot} {...props} />; };
+let element: HTMLDivElement | null = null;
+function theView() {
+  if (!element) {
+    element = Object.assign(document.createElement("div"), { className: "twin" });
+    createRoot(element).render(<Shown />);
+  }
+  return element;
+}
+
+export default function Twin3D(props: Props) {
+  const here = useRef<HTMLDivElement>(null), slot = useId();
+  useLayoutEffect(() => {
+    const at = here.current!, view = theView();
+    at.append(view);
+    return () => { if (view.parentNode === at) view.remove(); };
+  }, []);
+  useLayoutEffect(() => { if (element?.parentNode === here.current) useShown.setState({ slot, props }); });
+  return <div className="twin" ref={here} />;
 }

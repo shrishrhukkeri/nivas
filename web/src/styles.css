@@ -45,7 +45,7 @@ main.home { display: grid; grid-template-columns: minmax(0, 1fr) 404px; gap: 22p
 /* The 3D view. Cards float over it; the model is framed in the space between them. */
 .stage { position: sticky; top: var(--bar); height: calc(100dvh - var(--bar) - 22px); min-height: 480px; overflow: hidden; border-radius: 34px; background: radial-gradient(110% 70% at 50% 0, color-mix(in srgb, var(--tone, #6fa8f5) 13%, #eaf1f8), #f7f9fb 62%, #eef1f5); transition: background .6s; }
 [data-theme=dark] .stage { background: radial-gradient(110% 75% at 50% 0, color-mix(in srgb, var(--tone, #4a6fb5) 16%, #1a2436), #121722 64%, #0f131b); }
-.canvas { position: absolute; inset: 0; } .canvas > div:first-child { position: absolute !important; } canvas { cursor: grab; } canvas:active { cursor: grabbing; }
+.twin { display: contents; } .canvas { position: absolute; inset: 0; } .canvas > div:first-child { position: absolute !important; } canvas { cursor: grab; } canvas:active { cursor: grabbing; }
 .stage-top { position: absolute; z-index: 6; top: 14px; left: 14px; right: 14px; pointer-events: none; display: grid; justify-items: center; } .stage-bottom { position: absolute; z-index: 6; left: 14px; right: 14px; bottom: 14px; pointer-events: none; display: grid; justify-items: start; }
 .glass { pointer-events: auto; background: color-mix(in srgb, var(--card) 82%, transparent); backdrop-filter: blur(20px) saturate(1.4); border-radius: 26px; box-shadow: 0 6px 28px rgb(20 30 50 / .10); }
 [data-theme=dark] .glass, [data-theme=dark] .notice:not(.solid) { box-shadow: 0 8px 30px rgb(0 0 0 / .35), inset 0 0 0 1px rgb(255 255 255 / .05); }

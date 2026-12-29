@@ -293,7 +293,8 @@ class Runtime:
     def _trigger(self, unit: str, room: str, kind: str, inc) -> None:
         if unit not in UNITS:
             return
-        if inc is None and not is_fault(kind):        # the health check has already sent its own alert
+        told = is_fault(kind) or (kind == "humid_heat" and unit in self.hub.easing)      # the health check or automatic comfort already has
+        if inc is None and not told:
             self.hub.alert(f"unit:{unit}", kind, "advisory", {"unit": unit, "room": room})
         self.spawn(self.copilot.handle(unit, room, kind, inc))
 
