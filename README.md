@@ -8,7 +8,7 @@ NIVAS senses the air in every room, sounds an alarm on the spot when gas or CO i
 
 Built by Team Streetwise for the Samsung Innovation Campus Hackathon 2026, Problem Statement 2: *GenAI-Powered Multimodal Indoor Ambient Climate & Building Safety Copilot*.
 
-**[Watch the demo video](presentation/NIVAS_demo.mp4)** (3 min 24 s, [subtitles](presentation/NIVAS_demo.srt)) · **[See the slides](presentation/NIVAS_Streetwise.pptx)**
+**[See the slides](presentation/NIVAS_Streetwise.pptx)**
 
 ![The Lab: guests on a hot afternoon, and NIVAS has turned on the AC and fan](docs/images/lab.png)
 
@@ -39,7 +39,7 @@ NIVAS is multimodal through its sensors and sound. It has no camera, by choice.
 
 | Folder | What it holds |
 |---|---|
-| [presentation](presentation) | The demo video with subtitles, and the slides (PowerPoint, with speaker notes) |
+| [presentation](presentation) | The slides (PowerPoint, with speaker notes) |
 | [firmware](firmware/README.md) | Arduino sketch for the three ESP32 nodes, with wiring |
 | [nivas](nivas) | The hub that runs on the Raspberry Pi: safety, digital twin, AI, simulator |
 | [web](web) | The web app with the live 3D view |
