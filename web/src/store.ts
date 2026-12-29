@@ -5,12 +5,12 @@ export type Theme = "light" | "dark";
 export type Page = "home" | "building" | "lab";
 
 interface Store {
-  config: Config | null; flat: FlatState | null; building: BuildingState | null; live: boolean; page: Page; lang: Lang; toasts: Alert[]; failed: boolean; alarmOpen: boolean; alarmHidden: number[]; theme: Theme; oops: number;
+  config: Config | null; flat: FlatState | null; building: BuildingState | null; live: boolean; page: Page; lang: Lang; toasts: Alert[]; failed: boolean; waiting: boolean; alarmOpen: boolean; alarmHidden: number[]; theme: Theme; oops: number;
   set: (p: Partial<Store>) => void;
 }
 const saved = localStorage.getItem("nivas.lang") as Lang | null;
 export const useStore = create<Store>((set) => ({
-  config: null, flat: null, building: null, live: false, page: "home", lang: saved ?? "en", toasts: [], failed: false, alarmOpen: false, alarmHidden: [], theme: localStorage.getItem("nivas.theme") === "dark" ? "dark" : "light", oops: 0,
+  config: null, flat: null, building: null, live: false, page: "home", lang: saved ?? "en", toasts: [], failed: false, waiting: false, alarmOpen: false, alarmHidden: [], theme: localStorage.getItem("nivas.theme") === "dark" ? "dark" : "light", oops: 0,
   set: (p) => set(p),
 }));
 const { getState, setState } = useStore;
@@ -66,7 +66,7 @@ function connect() {
   ws.onclose = () => {
     if (socket !== ws) return;
     setState({ live: false });
-    timer = window.setTimeout(connect, Math.min(8000, 500 * 2 ** retry++));
+    timer = window.setTimeout(() => void reconnect(), Math.min(8000, 500 * 2 ** retry++));
   };
   ws.onmessage = (e) => {
     if (socket !== ws) return;
@@ -91,6 +91,15 @@ function connect() {
   };
 }
 
+/** After a restart the hub may no longer know this sign-in. Then ask the person to sign in again, instead of trying for ever. */
+async function reconnect() {
+  if (retry > 2) {
+    const config = await api<Config>("config").catch(() => null);
+    if (config && !config.who) { forget(); setState({ config, flat: null, building: null }); return; }
+  }
+  connect();
+}
+
 let audio: AudioContext | null = null;
 export const unlockAudio = () => { audio ??= new AudioContext(); void audio.resume(); };
 
@@ -111,13 +120,20 @@ function notify(a: Alert) {
   }
 }
 
+const WAKE_MS = 240_000;       // a hub on a free cloud plan sleeps when nobody visits, and needs a while to start
+
 export async function boot() {
-  try {
-    const config = await api<Config>("config");
-    setState({ config, failed: false, page: config.who === "manager" ? "building" : "home" });
-    if (config.who) connect();
-  } catch {
-    setState({ failed: true });
+  for (const until = Date.now() + WAKE_MS; ;) {
+    try {
+      const config = await api<Config>("config");
+      setState({ config, failed: false, waiting: false, page: config.who === "manager" ? "building" : "home" });
+      if (config.who) connect();
+      return;
+    } catch {
+      if (Date.now() > until) return setState({ failed: true, waiting: false });
+      setState({ waiting: true });
+      await new Promise((r) => setTimeout(r, 2000));
+    }
   }
 }
 

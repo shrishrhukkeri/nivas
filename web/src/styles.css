@@ -241,3 +241,4 @@ button.event { width: 100%; text-align: left; }
 .tile.device { height: 140px; min-height: 0; } .tile.device b { margin-top: 12px; line-height: 22px; } .tile.device > span:last-child { margin-top: auto; line-height: 20px; }
 .tile.device .step { height: 36px; margin: auto 0 -4px -5px; }
 @media (max-width: 760px) { .tile.device { height: 122px; padding-bottom: 13px; } .tile.device b { margin-top: 7px; } }
+.waking { animation: waking 1.8s ease-in-out infinite; } @keyframes waking { 50% { opacity: .45; } } @media (prefers-reduced-motion: reduce) { .waking { animation: none; } }

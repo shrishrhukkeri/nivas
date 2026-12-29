@@ -48,13 +48,13 @@ function SignIn() {
 }
 
 export default function App() {
-  const { config, page, live, failed } = useStore(), { t } = useText(), [scrolled, setScrolled] = useState(false);
+  const { config, page, live, failed, waiting } = useStore(), { t } = useText(), [scrolled, setScrolled] = useState(false);
   useEffect(() => { const f = () => setScrolled(scrollY > 12); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f); }, []);
   useEffect(() => { scrollTo(0, 0); }, [page]);
   // Fetch the other tabs quietly, so the first tap on them is instant too
   useEffect(() => { const id = setTimeout(() => { void import("./Building"); void import("./Lab"); }, 1500); return () => clearTimeout(id); }, []);
   if (failed) return <main className="signin"><WifiOff size={40} /><h1>Can't reach the hub</h1><button className="primary" onClick={() => location.reload()}>Try again</button></main>;
-  if (!config) return null;
+  if (!config) return waiting ? <main className="signin" role="status"><img src="/icon.svg" alt="" width={72} height={72} className="waking" /><h1>Starting NIVAS</h1><p>This can take a minute or two.</p></main> : null;
   if (!config.who) return <SignIn />;
   const manager = config.who === "manager";
   const tabs = NAV.filter(([p]) => config.demo || p === (manager ? "building" : "home"));

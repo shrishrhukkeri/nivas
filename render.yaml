@@ -1,0 +1,19 @@
+# Runs the NIVAS demo on Render's free plan: the simulated building, with Groq as the AI.
+services:
+  - type: web
+    name: nivas
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: bash deploy/render-build.sh
+    startCommand: NIVAS_HOST=0.0.0.0 NIVAS_PORT=$PORT .venv/bin/python -m nivas
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: NIVAS_DEMO
+        value: "1"
+      - key: GROQ_API_KEY
+        sync: false              # typed into Render, never kept here

@@ -7,7 +7,7 @@ from collections import deque
 import aiomqtt
 import httpx
 
-from . import anomaly, config, health
+from . import config, health, trained
 from .autopilot import Autopilot
 from .ai.copilot import Copilot
 from .ai.story import is_fault
@@ -132,8 +132,7 @@ class Runtime:
         self.hub.alerts.clear()
 
     async def _train(self) -> None:
-        self.hub.signals = await asyncio.to_thread(health.train)
-        self.hub.anomaly = await asyncio.to_thread(anomaly.train)
+        self.hub.signals, self.hub.anomaly = await asyncio.to_thread(trained.load)
 
     async def _mqtt(self, host, name, topics, queue, handler, main) -> None:
         while True:
