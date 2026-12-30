@@ -12,8 +12,9 @@ enum Kind { LPG, CO, CO2 };
 constexpr float FRESH_CO2 = 425, ADC_FULL_MV = 2400;    // the ESP32-C3 reads reliably up to about 2.5 V
 constexpr double WARM_MIN_S = 60, WARM_MAX_S = 180;
 
-// MQ-6 datasheet: Rs is about 10 times R0 in clean air, and R0 is the resistance at 1000 ppm LPG.
-inline float lpg_ppm(float ratio, float air_factor = 10) { return std::min(10000.f, 1000 * std::pow(air_factor * ratio, -2.38f)); }
+// MQ-2 datasheet, LPG line of Fig. 1: Rs/R0 is about 1.6 at 200 ppm, 0.78 at 1000 and 0.27 at 10000. Clean air is about 9.8.
+// It answers to other fuel gases, alcohol and smoke as well, and shows them all as LPG.
+inline float lpg_ppm(float ratio, float air_factor = 9.83f) { return std::min(10000.f, 574.25f * std::pow(air_factor * ratio, -2.222f)); }
 
 // Fermion MEMS CO: the maker guarantees one point, resistance at least 3 times lower at 150 ppm. Reading that
 // minimum as exact makes any error an early alarm. Below 150 ppm a straight line also errs on the early side.
@@ -35,7 +36,7 @@ class Input {
   const char* trouble = nullptr;                      // shown on the serial monitor
 
   // vcc: sensor supply in mV. divider: sensor volts per ADC volt.
-  Input(Kind kind, float vcc, float divider, float air_factor = 10) : kind_(kind), vcc_(vcc), k_(divider), factor_(air_factor) {}
+  Input(Kind kind, float vcc, float divider, float air_factor = 9.83f) : kind_(kind), vcc_(vcc), k_(divider), factor_(air_factor) {}
 
   void recalibrate() { wanted_ = true; }
 

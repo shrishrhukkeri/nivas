@@ -80,6 +80,13 @@ def test_first_start_warms_up_calibrates_and_reads_clean_air(host):
         assert all(lo <= m[key] <= hi and "warm" not in m for m in rows[-60:]), rows[-1]
 
 
+@pytest.mark.parametrize("rs, ppm", [(1.6, 200), (0.78, 1000), (0.27, 10000)])
+def test_the_kitchen_sensor_follows_the_mq2_datasheet(host, rs, ppm):
+    """Rs/R0 for LPG, read from the datasheet's sensitivity figure. Clean air is 9.83."""
+    rows = [m for k, _, m in bench(host, "kitchen", lambda t: 1.0 if t < 220 else rs / 9.83, 240) if k == "telemetry"]
+    assert rows[-1]["lpg"] == pytest.approx(ppm, rel=0.1)
+
+
 @pytest.mark.parametrize("room, hazard, leak", [("kitchen", "lpg", 0.055), ("bathroom", "co", 1 / 3)])
 def test_a_leak_sounds_the_buzzer_within_a_second_and_calls_help(host, room, hazard, leak):
     rows = bench(host, room, lambda t: leak if 220 <= t < 300 else 1.0, 380)

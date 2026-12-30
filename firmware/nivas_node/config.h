@@ -22,7 +22,7 @@ constexpr float GAS_VCC = 5000, GAS_DIVIDER = 3;       // 20k from AO to the pin
 #elif defined(NODE_KITCHEN)                // ESP32-C3
 constexpr Room ROOM = KITCHEN;
 constexpr int PIN_GAS = 3, PIN_DHT = 4, PIN_BUZZER = 5, PIN_LED = -1, PIN_BUTTON = 9;
-constexpr gas::Kind GAS = gas::LPG;        // MQ-6
+constexpr gas::Kind GAS = gas::LPG;        // MQ-2
 constexpr float GAS_VCC = 5000, GAS_DIVIDER = 3;       // 20k from AO to the pin, 10k from the pin to GND
 #define MQTT_PASSWORD MQTT_PASSWORD_KITCHEN
 
@@ -36,4 +36,4 @@ constexpr float GAS_VCC = 3300, GAS_DIVIDER = 1.5;     // 10k from AO to the pin
 
 constexpr bool RELAY_ON = LOW, BUZZER_ON = HIGH;       // most relay modules switch on LOW. Swap if yours is reversed
 constexpr float T_OFFSET = 0, RH_OFFSET = 0;           // a known thermometer's reading minus this DHT11's
-constexpr float MQ6_AIR_FACTOR = 10;                   // from the datasheet. See "Check the gas sensor" in README.md
+constexpr float MQ2_AIR_FACTOR = 9.83f;                // from the datasheet. See "Check the gas sensor" in README.md

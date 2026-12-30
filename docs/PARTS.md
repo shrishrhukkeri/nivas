@@ -1,6 +1,6 @@
 # Parts and cost
 
-The sensors for a complete flat cost **₹1,882** across three nodes. Prices are in rupees, checked 29 Dec 2026. The Raspberry Pi 5 and ESP32 boards are separate.
+The sensors for a complete flat cost **₹1,875** across three nodes. Prices are in rupees, checked 30 Dec 2026. The Raspberry Pi 5 and ESP32 boards are separate.
 
 ## Living room node (ESP32-S3)
 
@@ -17,7 +17,7 @@ The sensors for a complete flat cost **₹1,882** across three nodes. Prices are
 
 | Part | Job | Price | Store |
 |---|---|---|---|
-| MQ-6 | LPG (better suited to LPG than MQ-2) | 119 | [Robocraze](https://robocraze.com/products/mq-6-gas-sensor-module) |
+| MQ-2 | LPG. Also answers to other fuel gases, alcohol and smoke | 112 | [Robocraze](https://robocraze.com/products/mq-2-gas-sensor-module) |
 | DHT11 module | Cooking heat and steam | 51 | [Robocraze](https://robocraze.com/products/dht11-humidity-temperature-sensor-module-1) |
 | Active buzzer | Alarm | 27 | [Robocraze](https://robocraze.com/products/active-buzzer-module) |
 
@@ -38,10 +38,10 @@ Three 830-point breadboards, 69 each: [Robocraze](https://robocraze.com/products
 | Group | Cost |
 |---|---|
 | Living room | 913 |
-| Kitchen | 197 |
+| Kitchen | 190 |
 | Bathroom | 565 |
 | Breadboards | 207 |
-| **Total** (before resistors, wires and delivery) | **1,882** |
+| **Total** (before resistors, wires and delivery) | **1,875** |
 
 No part costs more than 500.
 

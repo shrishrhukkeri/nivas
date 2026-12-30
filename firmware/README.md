@@ -15,7 +15,7 @@ Unplug USB while wiring. Join every GND. Use a 5 V 2 A supply per node, because 
 **The two resistors on each gas sensor are required.** MQ sensors can output 5 V, and an ESP32 pin is damaged above 3.3 V.
 
 ```text
-MQ-6 and MQ-135:   AO ──[20k]──┬── GPIO        CO sensor:   AO ──[10k]──┬── GPIO
+MQ-2 and MQ-135:   AO ──[20k]──┬── GPIO        CO sensor:   AO ──[10k]──┬── GPIO
                              [10k]                                    [20k]
                                │                                        │
                               GND                                      GND
@@ -36,7 +36,7 @@ MQ-6 and MQ-135:   AO ──[20k]──┬── GPIO        CO sensor:   AO ─
 
 | Part | Power | Signal |
 |---|---|---|
-| MQ-6 | 5V | AO, through 20k and 10k, to GPIO 3 |
+| MQ-2 | 5V | AO, through 20k and 10k, to GPIO 3 |
 | DHT11 | 3V3 | DATA to GPIO 4 |
 | Buzzer | 3V3 | GPIO 5 |
 
@@ -102,9 +102,10 @@ The monitor prints one line every 5 seconds:
 
 Do this in a ventilated place with no flame or spark nearby.
 
-- **LPG:** release gas from an **unlit** lighter near the MQ-6 for a second or two. The buzzer should sound and the app should show the leak. It clears after 30 seconds of clean air.
+- **LPG:** release gas from an **unlit** lighter near the MQ-2 for a second or two. The buzzer should sound and the app should show the leak. It clears after 30 seconds of clean air.
+- **Smoke and alcohol:** the MQ-2 also answers to these. Mount it low, near the cylinder and hose, because LPG sinks, and away from cooking smoke. It cannot say which gas it found, so treat every alarm as a leak.
 - **CO:** never make carbon monoxide to test this. Use the Lab's "Geyser CO" situation for the demo, or a certified CO test gas.
-- **Too sensitive or not enough:** `MQ6_AIR_FACTOR` in [config.h](nivas_node/config.h) is the datasheet's typical value. Change it only against a known gas concentration. A higher number makes the alarm later.
+- **Too sensitive or not enough:** `MQ2_AIR_FACTOR` in [config.h](nivas_node/config.h) is the datasheet's typical value. Change it only against a known gas concentration. A higher number makes the alarm later.
 
 If a thermometer reads differently from one you trust, put the difference in `T_OFFSET` and `RH_OFFSET`.
 
@@ -118,7 +119,7 @@ The hub finds each node by itself. That room switches from simulated to real, th
 |---|---|
 | Unplug a node | The app reports it offline in about 16 seconds |
 | Pull a sensor wire | The app names that sensor within about 8 seconds |
-| Turn off Wi-Fi, then test the MQ-6 | The kitchen buzzer still sounds |
+| Turn off Wi-Fi, then test the MQ-2 | The kitchen buzzer still sounds |
 | Alarm in one room | Every buzzer in the flat sounds: three beeps for gas, four for CO |
 
 The node logic is tested on a computer, against the hub, with no board needed:

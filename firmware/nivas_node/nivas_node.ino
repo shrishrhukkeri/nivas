@@ -32,7 +32,7 @@
 #endif
 
 static Node node(ROOM);
-static gas::Input input(GAS, GAS_VCC, GAS_DIVIDER, MQ6_AIR_FACTOR);
+static gas::Input input(GAS, GAS_VCC, GAS_DIVIDER, MQ2_AIR_FACTOR);
 static DHT dht(PIN_DHT, DHT11);
 static Preferences flash;
 static Reading now;                         // guarded by `lock`, like node and input

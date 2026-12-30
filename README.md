@@ -158,7 +158,7 @@ To turn on the cloud supervisor, add a Groq key to `.env`. Never commit that fil
 2. Wire the three nodes and upload the sketch from the Arduino IDE with the [node guide](firmware/README.md). It is one sketch: pick the room, then upload.
 3. A real node takes over its room from the simulator by itself.
 
-The sensors for a full flat cost ₹1,882, plus three ESP32 boards. See [parts and cost](docs/PARTS.md).
+The sensors for a full flat cost ₹1,875, plus three ESP32 boards. See [parts and cost](docs/PARTS.md).
 
 ## Test it
 
